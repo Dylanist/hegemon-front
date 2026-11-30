@@ -1,0 +1,212 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-leaf: #c9a44e;
+  --color-leaf-pale: #e6d29a;
+  --color-leaf-deep: #9a7629;
+  --color-lacquer: #2b1e17;
+  --color-lacquer-soft: #5a4535;
+  --color-azurite: #2f4e78;
+  --color-malachite: #5e8a63;
+  --color-cinnabar: #b3361f;
+  --color-gofun: #f3eedf;
+  --font-display: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-ui: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --leaf-grid: 36px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-azurite);
+    color: var(--color-lacquer);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cinnabar);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Gold leaf is laid in square sheets; the faint seams and uneven tone between
+     sheets are what make a gilded surface read as leaf rather than paint. */
+  .leaf {
+    background-color: var(--color-leaf-pale);
+    background-image:
+      linear-gradient(90deg, rgb(140 100 30 / 0.13) 1px, transparent 1px),
+      linear-gradient(rgb(140 100 30 / 0.13) 1px, transparent 1px),
+      radial-gradient(120% 80% at 20% 10%, rgb(255 244 205 / 0.55), transparent 60%),
+      radial-gradient(90% 120% at 85% 90%, rgb(170 125 40 / 0.22), transparent 65%);
+    background-size:
+      var(--leaf-grid) var(--leaf-grid),
+      var(--leaf-grid) var(--leaf-grid),
+      100% 100%,
+      100% 100%;
+  }
+
+  .leaf-deep {
+    background-color: var(--color-leaf);
+    background-image:
+      linear-gradient(90deg, rgb(110 75 15 / 0.16) 1px, transparent 1px),
+      linear-gradient(rgb(110 75 15 / 0.16) 1px, transparent 1px),
+      radial-gradient(100% 90% at 30% 0%, rgb(255 236 170 / 0.5), transparent 60%);
+    background-size:
+      var(--leaf-grid) var(--leaf-grid),
+      var(--leaf-grid) var(--leaf-grid),
+      100% 100%;
+  }
+
+  /* Cloud bands (suyari-gasumi): long gold forms with rounded ends and a
+     billowing edge facing the scene. */
+  .cloud-top,
+  .cloud-bottom {
+    position: relative;
+    border-radius: 999px;
+    box-shadow:
+      0 0 0 1px rgb(110 75 15 / 0.35),
+      0 6px 18px rgb(30 20 10 / 0.28);
+  }
+
+  .cloud-top::after,
+  .cloud-bottom::before {
+    content: '';
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    height: 12px;
+    pointer-events: none;
+    background: radial-gradient(circle at 14px 0, var(--color-leaf-pale) 11px, transparent 12px) 0 0 / 28px 12px repeat-x;
+  }
+
+  .cloud-top::after {
+    bottom: -11px;
+  }
+
+  .cloud-bottom::before {
+    top: -11px;
+    transform: scaleY(-1);
+  }
+
+  .ink-rule {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(43 30 23 / 0.35) 12%, rgb(43 30 23 / 0.35) 88%, transparent);
+  }
+
+  /* Side scroll / bottom sheet unfolds from its hinge like a screen panel. */
+  @keyframes unfold {
+    from {
+      transform: perspective(900px) rotateY(-14deg) scaleX(0.92);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @keyframes stamp {
+    0% {
+      transform: scale(1.8) rotate(-8deg);
+      opacity: 0;
+    }
+    55% {
+      transform: scale(0.94) rotate(-3deg);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1) rotate(-3deg);
+      opacity: 1;
+    }
+  }
+
+  .unfold {
+    transform-origin: right center;
+    animation: unfold 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .rise {
+    animation: rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .stamp {
+    animation: stamp 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unfold,
+    .rise,
+    .stamp {
+      animation: none;
+    }
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(43 30 23 / 0.35) transparent;
+  }
+
+  .ratio-track {
+    position: relative;
+    flex-grow: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: rgb(43 30 23 / 0.2);
+  }
+
+  .ratio-range {
+    position: absolute;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--color-lacquer);
+  }
+
+  .ratio-thumb {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--color-lacquer);
+    border: 3px solid var(--color-leaf-pale);
+    box-shadow: 0 0 0 1px var(--color-lacquer);
+  }
+}
