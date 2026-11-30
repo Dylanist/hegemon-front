@@ -16,6 +16,8 @@ export interface Tool {
 export const TOOLS: Tool[] = [
   { id: 'build', label: 'Build', icon: <Icon.Castle size={20} /> },
   { id: 'upgrades', label: 'Upgrades', icon: <Icon.Fan size={20} /> },
+  { id: 'council', label: 'Council', icon: <Icon.Seal size={20} /> },
+  { id: 'spies', label: 'Spies', icon: <Icon.Spy size={20} /> },
   { id: 'chronicle', label: 'Chronicle', icon: <Icon.Scroll size={20} /> },
 ];
 
@@ -83,7 +85,7 @@ export function BottomBand({ game, tools = TOOLS }: { game: Game; tools?: Tool[]
                 sfx.play('click');
                 openPanel(t.id);
               }}
-              className={`flex min-w-14 flex-col items-center rounded-2xl px-2 py-1 text-[11px] font-medium ${
+              className={`flex min-w-12 flex-col items-center rounded-2xl px-2 py-1 text-[11px] font-medium ${
                 panel === t.id ? 'bg-lacquer text-gofun' : 'text-lacquer hover:bg-lacquer/10'
               }`}
               aria-pressed={panel === t.id}

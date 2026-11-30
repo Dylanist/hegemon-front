@@ -63,6 +63,16 @@ Armies are supplied from castle towns: ground more than 40 cells from the attack
 - Counter-strategies change combat costs when a side fights a strategy the way history beat it (Okehazama, Nagashino, Odawara, outlasting Kenshin, the salt embargo) and the UI explains why.
 - A major battle that matches a historical one by factions, provinces and date window is renamed and gets a "What really happened" panel.
 
+### Politics model
+
+`politics.json` sets the alliances and trade of 1560 (the Takeda–Hōjō–Imagawa alliance, the Matsudaira under the Imagawa, salt sold to landlocked Kai). `src/engine/politics.ts` handles:
+
+- Treaties: alliance, ceasefire (one year), non-aggression pact (three years) and tribute (two years). AI acceptance is a deterministic score from the leader's diplomacy, your reputation, their opinion of you, shared enemies and relative strength, so the Council can say whether an offer is likely. Breaking a treaty costs reputation.
+- Alliances: allies cannot attack each other, may march through each other's land, and an ally that borders an aggressor joins the war. AI lords with treacherous strategies may break an alliance with a weakened neighbour; Kenshin never does.
+- Coalitions: once a house holds more than 18% of the land, its AI neighbours tend to ally against it.
+- Trade: salt routes are drawn between capitals over land and sea. A route through the land of a house at war with either partner is blockaded; a neighbour can raid it for gold at the cost of a war and some reputation. Embargoes from the history data close routes for three years.
+- Spies: count an army (exact troop numbers for six months), sabotage a front, or stir unrest. Agents can be caught, which costs reputation.
+
 ## Design
 
 The look follows Momoyama-period folding screens (byōbu), the dominant visual art of the Sengoku period itself: gold-leaf grounds laid in square sheets, golden cloud bands (suyari-gasumi) that frame scenes, mineral pigments (azurite, malachite, cinnabar) and black lacquer. The HUD is built as those cloud bands floating over the map, which is the one bold element; everything else is quiet.
@@ -87,7 +97,7 @@ What we took from strategy and history interfaces: Into the Breach's telegraphin
 
 - Battlefield (terrain, fronts, overextension, routs, withdrawal, sea landings, buildings, upgrades, fire bombs, battle replays): done.
 - Leaders and history (leader cards, signature strategies, counter-strategies, what-really-happened panels, succession on real dates, timeline): done.
-- Politics and economy (trade routes, alliances, treaties, spies): planned after that.
+- Politics and economy (trade routes with blockades and raids, alliances with shared defence and betrayal, treaties with reputation, spies): done.
 
 ## Known issues
 

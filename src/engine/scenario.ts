@@ -200,8 +200,16 @@ export interface ScenarioHistory {
   sources: Record<string, Source>;
 }
 
+export interface TradeRouteDef {
+  seller: string;
+  buyer: string;
+  note: string;
+  sources: string[];
+}
+
 export interface ScenarioPolitics {
   relations: RelationDef[];
+  tradeRoutes?: TradeRouteDef[];
   sources: Record<string, Source>;
 }
 
@@ -295,6 +303,7 @@ export function buildScenario(
   for (const c of history.counters) checkSources(`counter ${c.id}`, c.sources);
   for (const e of history.events) checkSources(`event ${e.id}`, e.sources);
   for (const r of politics.relations) checkSources(`relation ${r.a}-${r.b}`, r.sources);
+  for (const t of politics.tradeRoutes ?? []) checkSources(`trade ${t.seller}-${t.buyer}`, t.sources);
   if (problems.length) throw new Error(`Scenario ${core.id} is invalid:\n${problems.join('\n')}`);
 
   return { core, history, politics, map, sources };

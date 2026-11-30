@@ -562,12 +562,3 @@ export function stepAttacks(game: Game) {
   }
   game.attacks = game.attacks.filter((a) => a.endTick < 0);
 }
-
-/** Ownership cells a front could still advance into; used by the UI preview. */
-export function frontLength(a: Attack): number {
-  return a.frontier.size;
-}
-
-export function isPassableCell(game: Game, cell: number): boolean {
-  return isPassable(game.terrain[cell]);
-}

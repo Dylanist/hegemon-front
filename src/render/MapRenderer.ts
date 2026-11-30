@@ -1,5 +1,6 @@
 import { isOverextended, type Attack } from '../engine/combat';
 import { type Game, NEUTRAL, NONE } from '../engine/game';
+import type { Politics } from '../engine/politics';
 import { Terrain } from '../engine/terrain';
 
 export type RGB = [number, number, number];
@@ -37,7 +38,7 @@ export interface Marker {
 export interface Effect {
   cell: number;
   start: number;
-  kind: 'bomb' | 'capture';
+  kind: 'bomb';
 }
 
 export class MapRenderer {
@@ -47,7 +48,7 @@ export class MapRenderer {
   private readonly image: ImageData;
   private readonly base: Uint8ClampedArray;
   private readonly factionRgb: RGB[];
-  private seaPattern: CanvasPattern | null = null;
+  private seaOffset = '';
   private dpr = 1;
   private cssW = 0;
   private cssH = 0;
@@ -127,12 +128,16 @@ export class MapRenderer {
       c.arc(ox + 12, oy + 6, 5, Math.PI * 1.2, Math.PI * 1.8);
       c.stroke();
     }
-    this.seaPattern = this.ctx.createPattern(tile, 'repeat');
+    // The sea is the canvas's CSS background: the browser composites it, so the
+    // canvas only redraws land and overlays each frame.
+    this.canvas.style.backgroundColor = '#2f4e78';
+    this.canvas.style.backgroundImage = `url(${tile.toDataURL()})`;
   }
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Pixel art gains little from very dense screens; phones get a lighter canvas.
+    this.dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
     this.cssW = rect.width;
     this.cssH = rect.height;
     this.canvas.width = Math.round(rect.width * this.dpr);
@@ -313,8 +318,12 @@ export class MapRenderer {
     this.updatePixels();
     const { ctx, dpr, view } = this;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = this.seaPattern ?? '#2f4e78';
-    ctx.fillRect(0, 0, this.cssW, this.cssH);
+    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    const offset = `${Math.round(view.ox)}px ${Math.round(view.oy)}px`;
+    if (offset !== this.seaOffset) {
+      this.seaOffset = offset;
+      this.canvas.style.backgroundPosition = offset;
+    }
 
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.off, view.ox, view.oy, this.game.w * view.scale, this.game.h * view.scale);
@@ -322,6 +331,7 @@ export class MapRenderer {
     if (this.hover >= 0 && this.game.province[this.hover] !== this.game.province[this.selected])
       this.drawProvinceOutline(this.hover, 'rgba(43,30,23,0.35)');
     if (this.selected >= 0) this.drawProvinceOutline(this.selected, 'rgba(43,30,23,0.9)');
+    this.drawRoutes(now);
     this.drawFactionLabels();
     if (view.scale >= 3.2) this.drawProvinceLabels();
     this.drawBuildings();
@@ -435,6 +445,31 @@ export class MapRenderer {
     }
   }
 
+/** Trade routes: gold dashes when flowing, cinnabar when blockaded or raided. */
+  private drawRoutes(now: number) {
+    const politics = this.game.politics as Politics | null;
+    if (!politics) return;
+    const { ctx } = this;
+    const me = this.game.player?.idx ?? -1;
+    for (const r of politics.routes) {
+      const mine = r.seller === me || r.buyer === me;
+      const ok = politics.flowing(r);
+      const pts: [number, number][] = [];
+      for (let i = 0; i < r.path.length; i += 3) pts.push(this.cellToScreen(r.path[i]));
+      pts.push(this.cellToScreen(r.path[r.path.length - 1]));
+      ctx.lineWidth = mine ? 2.5 : 1.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = ok ? (mine ? 'rgba(122, 84, 18, 0.95)' : 'rgba(122, 84, 18, 0.55)') : 'rgba(179, 54, 31, 0.85)';
+      ctx.setLineDash(ok ? [6, 5] : [2, 5]);
+      ctx.lineDashOffset = ok ? -((now / 60) % 11) : 0;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
+    }
+  }
+
   private drawBuildings() {
     const { ctx, view } = this;
     const g = this.game;
@@ -509,24 +544,16 @@ export class MapRenderer {
     for (const e of this.effects) {
       const t = (now - e.start) / 900;
       const [x, y] = this.cellToScreen(e.cell);
-      if (e.kind === 'bomb') {
-        const r = (4 + t * 6) * this.view.scale;
-        ctx.strokeStyle = `rgba(179, 54, 31, ${1 - t})`;
-        ctx.lineWidth = 3 * (1 - t) + 1;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = `rgba(43, 30, 23, ${0.35 * (1 - t)})`;
-        ctx.beginPath();
-        ctx.arc(x, y - t * 14, r * 0.6, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.strokeStyle = `rgba(243, 238, 223, ${1 - t})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(x, y, 6 + t * 30, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      const r = (4 + t * 6) * this.view.scale;
+      ctx.strokeStyle = `rgba(179, 54, 31, ${1 - t})`;
+      ctx.lineWidth = 3 * (1 - t) + 1;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = `rgba(43, 30, 23, ${0.35 * (1 - t)})`;
+      ctx.beginPath();
+      ctx.arc(x, y - t * 14, r * 0.6, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 

@@ -333,6 +333,35 @@
       ],
       "playable": true,
       "blurb": "From a minor house in Aki to lords of the west, by guile as much as war."
+    },
+    {
+      "id": "amago",
+      "name": "Amago",
+      "kanji": "尼子",
+      "color": "#557a2e",
+      "provinces": [
+        "izumo",
+        "hoki",
+        "oki"
+      ],
+      "capital": {
+        "name": "Gassan-Toda",
+        "kanji": "月山富田",
+        "lat": 35.38,
+        "lon": 133.18
+      },
+      "troops": {
+        "value": 9000,
+        "basis": "game",
+        "note": "No figure found. The Amago held Izumo until the Mōri took Toda Castle in the 1560s.",
+        "sources": [
+          "wp-motonari"
+        ]
+      },
+      "gold": 600,
+      "leaders": [],
+      "playable": false,
+      "blurb": "Lords of Izumo and the old rivals of the Mōri."
     }
   ],
   "neutral": {
@@ -342,18 +371,6 @@
       "kaga": {
         "holder": "Ikkō-ikki leagues",
         "density": 11
-      },
-      "izumo": {
-        "holder": "Amago clan",
-        "density": 18
-      },
-      "hoki": {
-        "holder": "Amago clan",
-        "density": 15
-      },
-      "oki": {
-        "holder": "Amago clan",
-        "density": 14
       },
       "iwami": {
         "holder": "Contested by the Mōri and Amago",
@@ -582,6 +599,7 @@
       "title": "Battle of Anegawa",
       "url": "https://en.wikipedia.org/wiki/Battle_of_Anegawa"
     },
+    "wp-motonari": { "title": "Mōri Motonari", "url": "https://en.wikipedia.org/wiki/M%C5%8Dri_Motonari" },
     "wp-nagashino": {
       "title": "Battle of Nagashino",
       "url": "https://en.wikipedia.org/wiki/Battle_of_Nagashino"

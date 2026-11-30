@@ -1,0 +1,49 @@
+{
+  "relations": [
+    {
+      "a": "takeda",
+      "b": "hojo",
+      "kind": "alliance",
+      "note": "The Kai–Sagami–Suruga alliance of 1554 bound the Takeda, Hōjō and Imagawa together, sealed by marriages.",
+      "sources": ["sa-tripartite", "wp-hayakawa"]
+    },
+    {
+      "a": "takeda",
+      "b": "imagawa",
+      "kind": "alliance",
+      "note": "Part of the 1554 tripartite alliance. Shingen broke it when he invaded Suruga in December 1568.",
+      "sources": ["sa-tripartite", "wp-ujizane"]
+    },
+    {
+      "a": "hojo",
+      "b": "imagawa",
+      "kind": "alliance",
+      "note": "Part of the 1554 tripartite alliance; Imagawa Ujizane married Hōjō Ujiyasu's daughter that year.",
+      "sources": ["sa-tripartite", "wp-hayakawa"]
+    },
+    {
+      "a": "matsudaira",
+      "b": "imagawa",
+      "kind": "vassal",
+      "note": "In 1560 Matsudaira Motoyasu fought inside the Imagawa army; he broke away after Okehazama.",
+      "sources": ["wp-yoshimoto", "wp-ieyasu"]
+    }
+  ],
+  "tradeRoutes": [
+    {
+      "seller": "imagawa",
+      "buyer": "takeda",
+      "note": "Landlocked Kai depended on coastal neighbours for salt; the Imagawa later cut it off.",
+      "sources": ["wp-ujizane"]
+    },
+    {
+      "seller": "hojo",
+      "buyer": "takeda",
+      "note": "Most accounts of the late-1560s embargo name the Hōjō as a supplier who joined it.",
+      "sources": ["mlit-salt"]
+    }
+  ],
+  "sources": {
+    "wp-hayakawa": { "title": "Lady Hayakawa", "url": "https://en.wikipedia.org/wiki/Lady_Hayakawa" }
+  }
+}

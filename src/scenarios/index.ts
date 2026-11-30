@@ -1,5 +1,6 @@
-import { buildScenario, type MapFile, type Scenario, type ScenarioCore, type ScenarioHistory } from '../engine/scenario';
+import { buildScenario, type MapFile, type Scenario, type ScenarioCore, type ScenarioHistory, type ScenarioPolitics } from '../engine/scenario';
 import sengokuHistory from './sengoku-1560/history.json';
+import sengokuPolitics from './sengoku-1560/politics.json';
 import sengokuCore from './sengoku-1560/scenario.json';
 import sengokuMap from './sengoku-1560/map.json';
 
@@ -10,6 +11,7 @@ const builders: Record<string, () => Scenario> = {
       sengokuCore as unknown as ScenarioCore,
       sengokuMap as unknown as MapFile,
       sengokuHistory as unknown as ScenarioHistory,
+      sengokuPolitics as unknown as ScenarioPolitics,
     ),
 };
 

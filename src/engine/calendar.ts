@@ -29,10 +29,6 @@ export function dateMs(s: string): number {
   return date.getTime();
 }
 
-export function daysBetween(from: string, to: string): number {
-  return Math.round((dateMs(to) - dateMs(from)) / DAY_MS);
-}
-
 export function formatDate(s: string): string {
   const h = parseDate(s);
   if (h.precision === 'year') return String(h.y);
@@ -61,15 +57,6 @@ export class GameCalendar {
     const m = String(date.getUTCMonth() + 1).padStart(2, '0');
     const d = String(date.getUTCDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
-  }
-
-  monthLabel(tick: number): { month: string; year: number } {
-    const date = new Date(this.startMs + this.dayOf(tick) * DAY_MS);
-    return { month: MONTHS[date.getUTCMonth()], year: date.getUTCFullYear() };
-  }
-
-  monthIndex(tick: number): number {
-    return new Date(this.startMs + this.dayOf(tick) * DAY_MS).getUTCMonth();
   }
 
   /** First tick on or after the given historical date. */

@@ -208,7 +208,92 @@ export class GameRunner {
         case 'counterStrategy':
           this.onCounter(e, me);
           break;
+        default:
+          this.onPolitics(e, me);
       }
+    }
+  }
+
+  private onPolitics(e: GameEvent, me: number) {
+    const ui = useUi.getState();
+    const f = typeof e.faction === 'number' && e.faction > 0 ? this.name(e.faction) : '';
+    const council = { label: 'Council', run: () => ui.openPanel('council') };
+    switch (e.type) {
+      case 'proposal':
+        sfx.play('pluck');
+        ui.toast(e.reason as string, 'info', council);
+        ui.showHint({
+          id: 'proposal',
+          title: 'An offer',
+          text: 'Other houses send offers when it suits them. Accept or decline them in the Council; offers lapse after six months.',
+        });
+        break;
+      case 'tradeRequest':
+        ui.toast(e.reason as string, 'info', council);
+        break;
+      case 'allyRequest':
+        sfx.play('warn');
+        ui.toast(`The ${this.name(e.enemy as number)} attack your ally the ${this.name(e.ally as number)}. Strike them to keep your word.`, 'info', {
+          label: 'Show',
+          run: () => {
+            const front = this.game.attacks.find((a) => a.attacker === e.enemy && a.target === e.ally);
+            if (front) this.focusFront(front.id);
+          },
+        });
+        break;
+      case 'helpHonoured':
+        if (e.faction === me) ui.toast(`The ${this.name(e.ally as number)} will remember that you came to their aid.`, 'good');
+        break;
+      case 'allyJoined':
+        if (e.enemy === me) ui.toast(`The ${f} join their ally the ${this.name(e.ally as number)} against you.`, 'bad');
+        else if (e.ally === me) ui.toast(`Your ally the ${f} march to your defence.`, 'good');
+        break;
+      case 'betrayal':
+        sfx.play('warn');
+        if (e.victim === me) ui.toast(`The ${f} have broken their alliance with you.`, 'bad', council);
+        else ui.toast(`The ${f} have betrayed the ${this.name(e.victim as number)}.`, 'info');
+        ui.showHint({
+          id: 'betrayal',
+          title: 'Betrayal',
+          text: 'Some lords keep their word; others break it when an ally grows weak. Leader cards say how each one fights. Breaking your own word costs trust.',
+        });
+        break;
+      case 'treatyBroken':
+        if (e.victim === me) ui.toast(`The ${f} have broken their agreement with you.`, 'bad');
+        break;
+      case 'treatyExpired':
+        if (e.a === me || e.b === me) ui.toast(`An agreement with the ${this.name((e.a === me ? e.b : e.a) as number)} has run out.`, 'info', council);
+        break;
+      case 'coalition':
+        if (e.against === me) {
+          sfx.play('warn');
+          ui.toast(`The ${this.name(e.a as number)} and the ${this.name(e.b as number)} have allied against you.`, 'bad');
+        }
+        break;
+      case 'embargo':
+        if (e.target === me) ui.toast(`The ${f} have cut off your salt.`, 'bad');
+        else if (e.faction !== me) ui.toast(`The ${f} cut off salt to the ${this.name(e.target as number)}.`, 'info');
+        break;
+      case 'raid':
+        if (e.seller === me || e.buyer === me) ui.toast(`The ${f} raided your trade and took ${e.loot} gold.`, 'bad');
+        else if (e.faction === me) {
+          sfx.play('taiko');
+          ui.toast(`Your raiders took ${e.loot} gold. The route is cut for six months.`, 'good');
+        }
+        break;
+      case 'tradeBlocked':
+        if (e.seller === me || e.buyer === me) ui.toast(`The ${this.name(e.by as number)} are blockading one of your trade routes.`, 'bad', council);
+        break;
+      case 'spy':
+        if (e.faction === me) {
+          const target = this.name(e.target as number);
+          if (e.ok) {
+            sfx.play('pluck');
+            ui.toast(`Your agents succeeded against the ${target}.`, 'good');
+          } else ui.toast(e.caught ? `Your agent was caught by the ${target}.` : `Your agents failed against the ${target}.`, 'bad');
+        } else if (e.target === me && e.caught) ui.toast(`You caught a ${f} spy.`, 'good');
+        else if (e.target === me && e.ok && e.mission !== 'reveal') ui.toast(`${f} agents have been at work in your lands.`, 'bad');
+        break;
     }
   }
 

@@ -80,3 +80,15 @@ test('reloading returns cleanly to the title screen', async ({ page }) => {
   await expect(page.getByTestId('start')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the council shows the alliances of 1560 and the salt routes', async ({ page }) => {
+  await startAs(page, 'takeda');
+  await dismissTips(page);
+  await page.getByRole('button', { name: 'Council' }).click();
+  const council = page.getByTestId('council');
+  await expect(council).toContainText('Allied');
+  await council.getByRole('tab', { name: 'Trade' }).click();
+  await expect(council).toContainText('Buying salt from the Imagawa');
+  await page.getByRole('button', { name: 'Spies' }).click();
+  await expect(page.getByTestId('spies')).toContainText('Count their army');
+});

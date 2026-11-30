@@ -3,6 +3,7 @@ import { BUILDINGS, type Game, NEUTRAL } from '../engine/game';
 import { TERRAIN } from '../engine/terrain';
 import { useUi } from '../game/store';
 import { ownerName } from './actions';
+import { relationLabel } from './CouncilPanel';
 import { approx, fmt } from './format';
 import { Note, Row, Sheet } from './Sheet';
 import { Seal } from './Seal';
@@ -53,6 +54,7 @@ export function DetailPanel({ game }: { game: Game }) {
       )}
       {faction ? (
         <>
+          {!faction.isPlayer && <Row label="With you">{relationLabel(game, me.idx, faction.idx).text}</Row>}
           <Row label="Troops">{revealed ? fmt(faction.troops) : approx(faction.troops)}</Row>
           <Row label="Land held">{Math.round(game.share(faction) * 100)}% of the map</Row>
           {!revealed && <p className="text-[12px] text-lacquer-soft">Enemy numbers are estimates.</p>}

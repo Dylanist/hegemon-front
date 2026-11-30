@@ -51,6 +51,19 @@ export function LeaderModal({ game, factionId }: { game: Game; factionId: string
   const close = () => useUi.getState().openModal(null);
   if (!h || !f) return null;
   const line = f.def.leaders.map((id) => h.leaderById(id)).filter((l): l is LeaderDef => !!l);
+  if (line.length === 0)
+    return (
+      <Dialog open onClose={close} title={`The ${f.def.name}`} testId="leader-card">
+        <div className="flex items-start gap-3">
+          <Seal text={f.def.kanji} color={f.def.color} size={52} />
+          <p className="text-[15px] leading-relaxed">{f.def.blurb}</p>
+        </div>
+        <p className="mt-3 text-[14px] leading-snug">
+          This scenario has no verified leader data for the {f.def.name}, so they are led by their council of elders and fight cautiously.
+        </p>
+        <p className="mt-2 text-[13px] leading-snug text-lacquer-soft">{f.def.troops.note}</p>
+      </Dialog>
+    );
   const current = h.leaderOf(f);
   const shown = line.find((l) => l.id === pick) ?? current ?? line[line.length - 1];
   const fate = h.fates.find((x) => x.leader === shown.id);

@@ -6,11 +6,13 @@ import { type Panel, useUi } from '../game/store';
 import { BottomBand, TOOLS } from './BottomBand';
 import { BuildPanel } from './BuildPanel';
 import { ChroniclePanel } from './ChroniclePanel';
+import { CouncilPanel } from './CouncilPanel';
 import { DetailPanel } from './DetailPanel';
 import { MapView } from './MapView';
 import { CounterModal, HistoryModal, LeaderModal } from './HistoryViews';
 import { HelpModal, HintCard, OverModal, Toasts } from './Overlays';
 import { ReplayModal } from './ReplayModal';
+import { SpiesPanel } from './SpiesPanel';
 import { TopBand } from './TopBand';
 import { UpgradesPanel } from './UpgradesPanel';
 
@@ -18,6 +20,8 @@ export const PANELS: Partial<Record<Exclude<Panel, null>, (game: Game) => ReactN
   build: (game) => <BuildPanel game={game} />,
   upgrades: (game) => <UpgradesPanel game={game} />,
   chronicle: (game) => <ChroniclePanel game={game} />,
+  council: (game) => <CouncilPanel game={game} />,
+  spies: (game) => <SpiesPanel game={game} />,
 };
 
 export const MODALS: Record<string, (game: Game, modal: NonNullable<ReturnType<typeof useUi.getState>['modal']>) => ReactNode> = {

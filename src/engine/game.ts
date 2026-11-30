@@ -478,6 +478,11 @@ export class Game {
     }
   }
 
+  destroyBuilding(b: Building) {
+    this.removeBuilding(b);
+    this.emit({ type: 'buildingLost', kind: b.kind, cell: b.cell, owner: b.owner });
+  }
+
   private removeBuilding(b: Building) {
     this.buildings = this.buildings.filter((x) => x !== b);
     this.buildingAt[b.cell] = -1;
