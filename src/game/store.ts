@@ -6,6 +6,7 @@ export type Modal =
   | { kind: 'replay'; battle: number }
   | { kind: 'history'; battle: number }
   | { kind: 'leader'; faction: string }
+  | { kind: 'counter'; counter: string }
   | { kind: 'help' }
   | { kind: 'over' }
   | null;
@@ -42,6 +43,8 @@ interface UiState {
   selectedFront: number;
   panel: Panel;
   modal: Modal;
+  /** Leader shown in the leader card when browsing a line of succession. */
+  leaderPick: string | null;
   ratio: number;
   speed: number;
   paused: boolean;
@@ -56,6 +59,7 @@ interface UiState {
   clearSelection(): void;
   openPanel(p: Panel): void;
   openModal(m: Modal): void;
+  setLeaderPick(id: string | null): void;
   setRatio(r: number): void;
   setSpeed(s: number): void;
   togglePause(): void;
@@ -75,6 +79,7 @@ export const useUi = create<UiState>((set, get) => ({
   selectedFront: -1,
   panel: null,
   modal: null,
+  leaderPick: null,
   ratio: 0.3,
   speed: 1,
   paused: false,
@@ -92,7 +97,8 @@ export const useUi = create<UiState>((set, get) => ({
   selectFront: (id) => set({ selectedFront: id, selected: -1 }),
   clearSelection: () => set({ selected: -1, selectedFront: -1 }),
   openPanel: (panel) => set({ panel: get().panel === panel ? null : panel }),
-  openModal: (modal) => set({ modal }),
+  openModal: (modal) => set({ modal, leaderPick: null }),
+  setLeaderPick: (leaderPick) => set({ leaderPick }),
   setRatio: (ratio) => set({ ratio }),
   setSpeed: (speed) => set({ speed, paused: false }),
   togglePause: () => set({ paused: !get().paused }),

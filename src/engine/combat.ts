@@ -173,6 +173,7 @@ export function cellCost(game: Game, a: Attack, cell: number): { troops: number;
     speed *= 1.2;
   }
   if (isCaughtOverextended(game, a)) cost *= 1.8;
+  cost *= game.supplyMultiplier(a.attacker, cell);
   const historyMult = game.history?.costMultiplier(a, cell) ?? 1;
   cost *= historyMult;
   return { troops: cost, progress: 1 / speed, kill };

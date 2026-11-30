@@ -1,5 +1,7 @@
 import { sfx } from '../audio/sfx';
 import type { BattleRecord } from '../engine/battles';
+import { formatDate } from '../engine/calendar';
+import type { History } from '../engine/history';
 import { Game, type GameEvent } from '../engine/game';
 import { createSystems } from '../engine/systems';
 import { MapRenderer, formatTroops } from '../render/MapRenderer';
@@ -120,14 +122,18 @@ export class GameRunner {
             ui.showHint({
               id: 'under-attack',
               title: 'Hold or strike back',
-              text: 'Watch the enemy banner. When it turns red and dashed, that front is overextended: attack the stippled ground it just took and every cell costs you half.',
+              text: 'Watch the enemy banner. When it turns red and dashed, that front is overextended: attack the stippled ground it just took and every cell costs far less.',
             });
           }
           break;
         case 'counterBonus':
           if (faction === me) {
             sfx.play('pluck');
-            ui.toast('Counter-attack: their front is overextended, so your troops pay less for each cell.', 'good');
+            ui.showHint({
+              id: 'counter-bonus',
+              title: 'Counter-attack',
+              text: 'Their front is overextended, so your troops pay much less for each cell of its fresh ground, and every cell you retake kills part of its garrison.',
+            });
           } else if (e.target === me) {
             ui.toast(`${this.name(faction)} is hitting your overextended front. Withdrawing saves most of its troops.`, 'bad', {
               label: 'Show',
@@ -182,24 +188,80 @@ export class GameRunner {
           sfx.play('stamp');
           ui.openModal({ kind: 'over' });
           break;
-        default:
-          this.extraEvent?.(e, me, now);
+        case 'succession':
+          this.onSuccession(e, me);
+          break;
+        case 'historyEvent': {
+          const def = this.game.sc.history.events.find((x) => x.id === e.event);
+          if (def) ui.toast(`In history, ${formatDate(def.date)}: ${def.title}.`, 'info', { label: 'Timeline', run: () => ui.openPanel('chronicle') });
+          break;
+        }
+        case 'historicalBattle': {
+          const record = this.game.battles.find((b) => b.id === e.battle);
+          if (record && record.attacker !== me && record.target !== me)
+            ui.toast(`${record.name} has been fought again.`, 'info', {
+              label: 'Compare',
+              run: () => ui.openModal({ kind: 'history', battle: record.id }),
+            });
+          break;
+        }
+        case 'counterStrategy':
+          this.onCounter(e, me);
+          break;
       }
     }
   }
 
-  /** Hook for later rule systems (history, politics) to surface their events. */
-  extraEvent?: (e: GameEvent, me: number, now: number) => void;
+  private onSuccession(e: GameEvent, me: number) {
+    const ui = useUi.getState();
+    const history = this.game.history as History | null;
+    if (!history) return;
+    const f = this.game.faction(e.faction as number);
+    const from = history.leaderById(e.from as string)?.name ?? 'The lord';
+    const heir = e.to ? (history.leaderById(e.to as string)?.name ?? 'an heir') : `the ${f.def.name} elders`;
+    const how = e.cause === 'date' ? 'has died' : e.cause === 'battle' ? 'has fallen in battle' : 'has died as his lands fell';
+    const card = { label: 'Leader', run: () => ui.openModal({ kind: 'leader', faction: f.def.id }) };
+    if (f.idx === me) {
+      sfx.play('warn');
+      ui.toast(`${from} ${how}. ${heir} now leads your house.`, 'bad', card);
+      ui.showHint({
+        id: 'succession',
+        title: 'Your lord has died',
+        text: 'Leaders die when they did in history, or in battle. Your land and armies carry on under the heir, but a new reign brings some losses and a few months of slower growth.',
+      });
+    } else {
+      sfx.play('pluck');
+      ui.toast(`${from} of the ${f.def.name} ${how}. ${heir} succeeds.`, 'info', card);
+    }
+  }
+
+  private onCounter(e: GameEvent, me: number) {
+    const ui = useUi.getState();
+    const c = this.game.sc.history.counters.find((x) => x.id === e.counter);
+    if (!c) return;
+    const why = { label: 'Why it works', run: () => ui.openModal({ kind: 'counter', counter: c.id }) };
+    if (e.faction === me) {
+      sfx.play('pluck');
+      ui.toast(`${c.name}: ${c.explanation}`, 'good', why);
+      ui.showHint({
+        id: 'counter',
+        title: 'A historical counter',
+        text: 'Fighting a leader the way history beat them earns a bonus. Each leader card lists how they were beaten.',
+      });
+    } else if (e.against === me) {
+      ui.toast(`The ${this.name(e.faction as number)} turn "${c.name.toLowerCase()}" against you.`, 'bad', why);
+    }
+  }
 
   private onFrontEnded(e: GameEvent, me: number) {
     const ui = useUi.getState();
     const record = this.game.battles.find((b) => b.id === e.battle);
     if (!record || (record.attacker !== me && record.target !== me)) return;
     sfx.play('stamp');
-    ui.toast(battleSummary(this.game, record, me), outcomeTone(record, me), {
-      label: 'Replay',
-      run: () => ui.openModal({ kind: 'replay', battle: record.id }),
-    });
+    const action = record.historical
+      ? { label: 'What really happened', run: () => ui.openModal({ kind: 'history', battle: record.id }) }
+      : { label: 'Replay', run: () => ui.openModal({ kind: 'replay', battle: record.id }) };
+    ui.toast(battleSummary(this.game, record, me), outcomeTone(record, me), action);
     ui.showHint({
       id: 'replay',
       title: 'Battles are recorded',

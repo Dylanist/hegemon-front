@@ -14,7 +14,9 @@
       "attacker": "imagawa",
       "target": "oda",
       "share": 0.5,
-      "via": ["matsudaira"],
+      "via": [
+        "matsudaira"
+      ],
       "note": "In June 1560 Imagawa Yoshimoto was marching west through Owari and had taken several Oda forts."
     }
   ],
@@ -32,16 +34,28 @@
       "name": "Oda",
       "kanji": "織田",
       "color": "#d24b1f",
-      "provinces": ["owari"],
-      "capital": { "name": "Kiyosu", "kanji": "清洲", "lat": 35.218, "lon": 136.84 },
+      "provinces": [
+        "owari"
+      ],
+      "capital": {
+        "name": "Kiyosu",
+        "kanji": "清洲",
+        "lat": 35.218,
+        "lon": 136.84
+      },
       "troops": {
         "value": 4000,
         "basis": "game",
         "note": "Nobunaga could field only about 2,000 to 3,000 men against the Imagawa in 1560. The game adds a small reserve so the opening is playable.",
-        "sources": ["wp-okehazama"]
+        "sources": [
+          "wp-okehazama"
+        ]
       },
       "gold": 600,
-      "leaders": ["oda-nobunaga", "oda-hidenobu"],
+      "leaders": [
+        "oda-nobunaga",
+        "oda-hidenobu"
+      ],
       "playable": true,
       "blurb": "One province, few men, and the largest army in the east marching through your land.",
       "openingHint": "Imagawa Yoshimoto is already marching through Owari with an army several times yours. Do not meet it head on. Wait until its banner turns red and dashed, then strike the stippled ground it has just taken."
@@ -51,16 +65,30 @@
       "name": "Imagawa",
       "kanji": "今川",
       "color": "#6e4a9e",
-      "provinces": ["suruga", "totomi"],
-      "capital": { "name": "Sunpu", "kanji": "駿府", "lat": 34.98, "lon": 138.38 },
+      "provinces": [
+        "suruga",
+        "totomi"
+      ],
+      "capital": {
+        "name": "Sunpu",
+        "kanji": "駿府",
+        "lat": 34.98,
+        "lon": 138.38
+      },
       "troops": {
         "value": 25000,
         "basis": "source",
         "note": "25,000 is the Imperial Japanese Army General Staff figure for the Imagawa army at Okehazama. Yoshimoto announced 40,000, and some sources support that number.",
-        "sources": ["wp-okehazama", "wp-yoshimoto"]
+        "sources": [
+          "wp-okehazama",
+          "wp-yoshimoto"
+        ]
       },
       "gold": 900,
-      "leaders": ["imagawa-yoshimoto", "imagawa-ujizane"],
+      "leaders": [
+        "imagawa-yoshimoto",
+        "imagawa-ujizane"
+      ],
       "playable": true,
       "blurb": "The great house of the Tōkaidō, already on the march west.",
       "openingHint": "Your army is already in Owari. Push hard, but watch your banner: if it turns red and dashed the front is overextended, and the Oda will strike it. Withdraw or reinforce before that happens."
@@ -70,15 +98,24 @@
       "name": "Matsudaira",
       "kanji": "松平",
       "color": "#3d8b3d",
-      "provinces": ["mikawa"],
-      "capital": { "name": "Okazaki", "kanji": "岡崎", "lat": 34.956, "lon": 137.16 },
+      "provinces": [
+        "mikawa"
+      ],
+      "capital": {
+        "name": "Okazaki",
+        "kanji": "岡崎",
+        "lat": 34.956,
+        "lon": 137.16
+      },
       "troops": {
         "value": 3000,
         "basis": "game",
         "note": "No reliable figure. In 1560 the Matsudaira fought inside the Imagawa army."
       },
       "gold": 400,
-      "leaders": ["matsudaira-motoyasu"],
+      "leaders": [
+        "matsudaira-motoyasu"
+      ],
       "playable": true,
       "blurb": "A young lord bound to the Imagawa. Mikawa could be his own."
     },
@@ -87,16 +124,29 @@
       "name": "Takeda",
       "kanji": "武田",
       "color": "#a61e2e",
-      "provinces": ["kai", "shinano"],
-      "capital": { "name": "Kōfu", "kanji": "甲府", "lat": 35.69, "lon": 138.57 },
+      "provinces": [
+        "kai",
+        "shinano"
+      ],
+      "capital": {
+        "name": "Kōfu",
+        "kanji": "甲府",
+        "lat": 35.69,
+        "lon": 138.57
+      },
       "troops": {
         "value": 20000,
         "basis": "source",
         "note": "Takeda strength at the fourth battle of Kawanakajima (1561) is given as about 20,000: 16,000 from Kōfu and 4,000 raised in Shinano.",
-        "sources": ["wp-kawanakajima"]
+        "sources": [
+          "wp-kawanakajima"
+        ]
       },
       "gold": 700,
-      "leaders": ["takeda-shingen", "takeda-katsuyori"],
+      "leaders": [
+        "takeda-shingen",
+        "takeda-katsuyori"
+      ],
       "playable": true,
       "blurb": "Mountain provinces, a famous army, and no coast for salt."
     },
@@ -105,16 +155,28 @@
       "name": "Uesugi",
       "kanji": "上杉",
       "color": "#2a4fa0",
-      "provinces": ["echigo"],
-      "capital": { "name": "Kasugayama", "kanji": "春日山", "lat": 37.15, "lon": 138.22 },
+      "provinces": [
+        "echigo"
+      ],
+      "capital": {
+        "name": "Kasugayama",
+        "kanji": "春日山",
+        "lat": 37.15,
+        "lon": 138.22
+      },
       "troops": {
         "value": 13000,
         "basis": "source",
         "note": "Kenshin left Kasugayama with 13,000 men for the 1561 Kawanakajima campaign.",
-        "sources": ["wp-kawanakajima"]
+        "sources": [
+          "wp-kawanakajima"
+        ]
       },
       "gold": 700,
-      "leaders": ["uesugi-kenshin", "uesugi-kagekatsu"],
+      "leaders": [
+        "uesugi-kenshin",
+        "uesugi-kagekatsu"
+      ],
       "playable": true,
       "blurb": "The snow country of Echigo, led by a commander many thought unbeatable."
     },
@@ -123,16 +185,30 @@
       "name": "Hōjō",
       "kanji": "北条",
       "color": "#16868a",
-      "provinces": ["sagami", "izu", "musashi"],
-      "capital": { "name": "Odawara", "kanji": "小田原", "lat": 35.251, "lon": 139.155 },
+      "provinces": [
+        "sagami",
+        "izu",
+        "musashi"
+      ],
+      "capital": {
+        "name": "Odawara",
+        "kanji": "小田原",
+        "lat": 35.251,
+        "lon": 139.155
+      },
       "troops": {
         "value": 15000,
         "basis": "source",
         "note": "The Hōjō garrison that held Odawara against Uesugi Kenshin in 1561 is given as 15,000.",
-        "sources": ["wp-odawara-1561"]
+        "sources": [
+          "wp-odawara-1561"
+        ]
       },
       "gold": 800,
-      "leaders": ["hojo-ujiyasu", "hojo-ujimasa"],
+      "leaders": [
+        "hojo-ujiyasu",
+        "hojo-ujimasa"
+      ],
       "playable": true,
       "blurb": "Masters of the Kantō plain behind the walls of Odawara."
     },
@@ -141,11 +217,25 @@
       "name": "Saitō",
       "kanji": "斎藤",
       "color": "#8c9a1a",
-      "provinces": ["mino"],
-      "capital": { "name": "Inabayama", "kanji": "稲葉山", "lat": 35.434, "lon": 136.782 },
-      "troops": { "value": 8000, "basis": "game", "note": "No figure found for the Saitō in 1560." },
+      "provinces": [
+        "mino"
+      ],
+      "capital": {
+        "name": "Inabayama",
+        "kanji": "稲葉山",
+        "lat": 35.434,
+        "lon": 136.782
+      },
+      "troops": {
+        "value": 8000,
+        "basis": "game",
+        "note": "No figure found for the Saitō in 1560."
+      },
       "gold": 600,
-      "leaders": ["saito-yoshitatsu", "saito-tatsuoki"],
+      "leaders": [
+        "saito-yoshitatsu",
+        "saito-tatsuoki"
+      ],
       "playable": true,
       "blurb": "Mino, the rich gateway to the capital, held from a mountain castle."
     },
@@ -154,16 +244,27 @@
       "name": "Asakura",
       "kanji": "朝倉",
       "color": "#7a4a2a",
-      "provinces": ["echizen"],
-      "capital": { "name": "Ichijōdani", "kanji": "一乗谷", "lat": 35.993, "lon": 136.297 },
+      "provinces": [
+        "echizen"
+      ],
+      "capital": {
+        "name": "Ichijōdani",
+        "kanji": "一乗谷",
+        "lat": 35.993,
+        "lon": 136.297
+      },
       "troops": {
         "value": 9000,
         "basis": "game",
         "note": "No 1560 figure found. In 1570 the Azai and Asakura together are given as 18,000 at Anegawa.",
-        "sources": ["wp-anegawa"]
+        "sources": [
+          "wp-anegawa"
+        ]
       },
       "gold": 800,
-      "leaders": ["asakura-yoshikage"],
+      "leaders": [
+        "asakura-yoshikage"
+      ],
       "playable": true,
       "blurb": "A cultured court in the valley of Ichijōdani."
     },
@@ -172,11 +273,31 @@
       "name": "Miyoshi",
       "kanji": "三好",
       "color": "#c2407a",
-      "provinces": ["yamashiro", "settsu", "kawachi", "izumi", "awaji", "awa", "sanuki"],
-      "capital": { "name": "Iimoriyama", "kanji": "飯盛山", "lat": 34.716, "lon": 135.661 },
-      "troops": { "value": 16000, "basis": "game", "note": "No reliable 1560 figure found." },
+      "provinces": [
+        "yamashiro",
+        "settsu",
+        "kawachi",
+        "izumi",
+        "awaji",
+        "awa",
+        "sanuki"
+      ],
+      "capital": {
+        "name": "Iimoriyama",
+        "kanji": "飯盛山",
+        "lat": 34.716,
+        "lon": 135.661
+      },
+      "troops": {
+        "value": 16000,
+        "basis": "game",
+        "note": "No reliable 1560 figure found."
+      },
       "gold": 1000,
-      "leaders": ["miyoshi-nagayoshi", "miyoshi-yoshitsugu"],
+      "leaders": [
+        "miyoshi-nagayoshi",
+        "miyoshi-yoshitsugu"
+      ],
       "playable": true,
       "blurb": "The real power around Kyoto, spread across both shores of the Inland Sea."
     },
@@ -185,36 +306,116 @@
       "name": "Mōri",
       "kanji": "毛利",
       "color": "#3a3a40",
-      "provinces": ["aki", "suo", "nagato", "bingo"],
-      "capital": { "name": "Yoshida-Kōriyama", "kanji": "吉田郡山", "lat": 34.665, "lon": 132.708 },
+      "provinces": [
+        "aki",
+        "suo",
+        "nagato",
+        "bingo"
+      ],
+      "capital": {
+        "name": "Yoshida-Kōriyama",
+        "kanji": "吉田郡山",
+        "lat": 34.665,
+        "lon": 132.708
+      },
       "troops": {
-        "value": 11000,
+        "value": 8000,
         "basis": "game",
         "note": "No 1560 figure found. At Itsukushima in 1555 Mōri strength is estimated at 4,000 to 10,000; estimates range widely.",
-        "sources": ["wp-itsukushima"]
+        "sources": [
+          "wp-itsukushima"
+        ]
       },
       "gold": 800,
-      "leaders": ["mori-motonari", "mori-terumoto"],
+      "leaders": [
+        "mori-motonari",
+        "mori-terumoto"
+      ],
       "playable": true,
       "blurb": "From a minor house in Aki to lords of the west, by guile as much as war."
     }
   ],
   "neutral": {
     "name": "Local lords",
-    "density": 9,
+    "density": 10,
     "provinces": {
-      "kaga": { "holder": "Ikkō-ikki leagues", "density": 11 },
-      "izumo": { "holder": "Amago clan", "density": 18 },
-      "hoki": { "holder": "Amago clan", "density": 15 },
-      "oki": { "holder": "Amago clan", "density": 14 },
-      "iwami": { "holder": "Contested by the Mōri and Amago", "density": 13 },
-      "omi": { "holder": "Azai and Rokkaku clans", "density": 9 },
-      "ise": { "holder": "Kitabatake clan and others" },
-      "tajima": { "holder": "Yamana clan" },
-      "awa_boso": { "holder": "Satomi clan" },
-      "kazusa": { "holder": "Satomi clan" },
-      "hitachi": { "holder": "Satake clan" },
-      "kozuke": { "holder": "Contested by the Hōjō, Uesugi and Takeda", "density": 8 }
+      "kaga": {
+        "holder": "Ikkō-ikki leagues",
+        "density": 11
+      },
+      "izumo": {
+        "holder": "Amago clan",
+        "density": 18
+      },
+      "hoki": {
+        "holder": "Amago clan",
+        "density": 15
+      },
+      "oki": {
+        "holder": "Amago clan",
+        "density": 14
+      },
+      "iwami": {
+        "holder": "Contested by the Mōri and Amago",
+        "density": 13
+      },
+      "omi": {
+        "holder": "Azai and Rokkaku clans",
+        "density": 9
+      },
+      "ise": {
+        "holder": "Kitabatake clan and others"
+      },
+      "tajima": {
+        "holder": "Yamana clan",
+        "density": 14
+      },
+      "awa_boso": {
+        "holder": "Satomi clan"
+      },
+      "kazusa": {
+        "holder": "Satomi clan"
+      },
+      "hitachi": {
+        "holder": "Satake clan"
+      },
+      "kozuke": {
+        "holder": "Contested by the Hōjō, Uesugi and Takeda",
+        "density": 8
+      },
+      "bizen": {
+        "density": 14
+      },
+      "bitchu": {
+        "density": 14
+      },
+      "mimasaka": {
+        "density": 14
+      },
+      "harima": {
+        "density": 13
+      },
+      "inaba": {
+        "density": 14
+      },
+      "tanba": {
+        "density": 12
+      },
+      "tango": {
+        "density": 12
+      },
+      "iyo": {
+        "density": 14
+      },
+      "tosa": {
+        "density": 15
+      },
+      "kii": {
+        "density": 13
+      },
+      "yamato": {
+        "density": 12
+      }
     }
   },
   "upgrades": [
@@ -224,8 +425,14 @@
       "name": "Ashigaru levies",
       "desc": "+15% troop growth per level.",
       "history": "Mass foot soldiers, the ashigaru, became the core of Sengoku armies.",
-      "costs": [400, 900, 1800],
-      "effects": { "troopGrowth": 0.15 }
+      "costs": [
+        400,
+        900,
+        1800
+      ],
+      "effects": {
+        "troopGrowth": 0.15
+      }
     },
     {
       "id": "teppo",
@@ -233,16 +440,29 @@
       "name": "Arquebus corps",
       "desc": "+10% attack and defence per level.",
       "history": "Matchlocks, brought to Japan by Portuguese traders, spread quickly through the armies of this period.",
-      "costs": [600, 1300, 2400],
-      "effects": { "attack": 0.1, "defence": 0.1 }
+      "costs": [
+        600,
+        1300,
+        2400
+      ],
+      "effects": {
+        "attack": 0.1,
+        "defence": 0.1
+      }
     },
     {
       "id": "cavalry",
       "tab": "military",
       "name": "Mounted vanguard",
       "desc": "+20% front speed on plains and coast per level.",
-      "costs": [450, 1000, 2000],
-      "effects": { "plainsSpeed": 0.2 }
+      "costs": [
+        450,
+        1000,
+        2000
+      ],
+      "effects": {
+        "plainsSpeed": 0.2
+      }
     },
     {
       "id": "supply",
@@ -250,8 +470,14 @@
       "name": "Supply trains",
       "desc": "Fronts can hold 10% more unsettled ground per level before they overextend.",
       "history": "Kenshin lifted his 1561 siege of Odawara after two months, short of supplies.",
-      "costs": [350, 800, 1600],
-      "effects": { "overextend": 0.1 }
+      "costs": [
+        350,
+        800,
+        1600
+      ],
+      "effects": {
+        "overextend": 0.1
+      }
     },
     {
       "id": "palisades",
@@ -259,16 +485,28 @@
       "name": "Palisades",
       "desc": "Posts defend 25% harder per level.",
       "history": "At Nagashino in 1575 the Oda and Tokugawa stood behind horse fences while matchlocks broke the Takeda charges.",
-      "costs": [400, 900, 1800],
-      "effects": { "postDefence": 0.25 }
+      "costs": [
+        400,
+        900,
+        1800
+      ],
+      "effects": {
+        "postDefence": 0.25
+      }
     },
     {
       "id": "rearguard",
       "tab": "fronts",
       "name": "Rearguard",
       "desc": "Withdrawals lose a third fewer troops per level.",
-      "costs": [300, 700, 1400],
-      "effects": { "retreatLoss": 0.33 }
+      "costs": [
+        300,
+        700,
+        1400
+      ],
+      "effects": {
+        "retreatLoss": 0.33
+      }
     },
     {
       "id": "siegecraft",
@@ -276,34 +514,77 @@
       "name": "Siegecraft",
       "desc": "Cuts the bonus enemy posts and castle towns get by 25% per level.",
       "history": "At Odawara in 1590 the besiegers starved the castle and dug a tunnel with miners from Kai.",
-      "costs": [500, 1100, 2200],
-      "effects": { "siege": 0.25 }
+      "costs": [
+        500,
+        1100,
+        2200
+      ],
+      "effects": {
+        "siege": 0.25
+      }
     },
     {
       "id": "firebombs",
       "tab": "technology",
       "name": "Fire bombs",
       "desc": "Unlocks bombing enemy ground near your lines. Each level hits 40% harder.",
-      "costs": [700, 1400, 2600],
-      "effects": { "bombs": 1, "bombDamage": 0.4 }
+      "costs": [
+        700,
+        1400,
+        2600
+      ],
+      "effects": {
+        "bombs": 1,
+        "bombDamage": 0.4
+      }
     },
     {
       "id": "powder",
       "tab": "technology",
       "name": "Powder stores",
       "desc": "Bombers re-arm 25% faster per level.",
-      "costs": [400, 900, 1700],
-      "effects": { "bombCooldown": 0.25 }
+      "costs": [
+        400,
+        900,
+        1700
+      ],
+      "effects": {
+        "bombCooldown": 0.25
+      }
     }
   ],
   "sources": {
-    "wp-okehazama": { "title": "Battle of Okehazama", "url": "https://en.wikipedia.org/wiki/Battle_of_Okehazama" },
-    "wp-yoshimoto": { "title": "Imagawa Yoshimoto", "url": "https://en.wikipedia.org/wiki/Imagawa_Yoshimoto" },
-    "wp-kawanakajima": { "title": "Battles of Kawanakajima", "url": "https://en.wikipedia.org/wiki/Battles_of_Kawanakajima" },
-    "wp-odawara-1561": { "title": "Siege of Odawara (1561)", "url": "https://en.wikipedia.org/wiki/Siege_of_Odawara_(1561)" },
-    "wp-odawara-1590": { "title": "Siege of Odawara (1590)", "url": "https://en.wikipedia.org/wiki/Siege_of_Odawara_(1590)" },
-    "wp-itsukushima": { "title": "Battle of Itsukushima", "url": "https://en.wikipedia.org/wiki/Battle_of_Itsukushima" },
-    "wp-anegawa": { "title": "Battle of Anegawa", "url": "https://en.wikipedia.org/wiki/Battle_of_Anegawa" },
-    "wp-nagashino": { "title": "Battle of Nagashino", "url": "https://en.wikipedia.org/wiki/Battle_of_Nagashino" }
+    "wp-okehazama": {
+      "title": "Battle of Okehazama",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Okehazama"
+    },
+    "wp-yoshimoto": {
+      "title": "Imagawa Yoshimoto",
+      "url": "https://en.wikipedia.org/wiki/Imagawa_Yoshimoto"
+    },
+    "wp-kawanakajima": {
+      "title": "Battles of Kawanakajima",
+      "url": "https://en.wikipedia.org/wiki/Battles_of_Kawanakajima"
+    },
+    "wp-odawara-1561": {
+      "title": "Siege of Odawara (1561)",
+      "url": "https://en.wikipedia.org/wiki/Siege_of_Odawara_(1561)"
+    },
+    "wp-odawara-1590": {
+      "title": "Siege of Odawara (1590)",
+      "url": "https://en.wikipedia.org/wiki/Siege_of_Odawara_(1590)"
+    },
+    "wp-itsukushima": {
+      "title": "Battle of Itsukushima",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Itsukushima"
+    },
+    "wp-anegawa": {
+      "title": "Battle of Anegawa",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Anegawa"
+    },
+    "wp-nagashino": {
+      "title": "Battle of Nagashino",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Nagashino"
+    }
   }
 }

@@ -8,6 +8,7 @@ import { BuildPanel } from './BuildPanel';
 import { ChroniclePanel } from './ChroniclePanel';
 import { DetailPanel } from './DetailPanel';
 import { MapView } from './MapView';
+import { CounterModal, HistoryModal, LeaderModal } from './HistoryViews';
 import { HelpModal, HintCard, OverModal, Toasts } from './Overlays';
 import { ReplayModal } from './ReplayModal';
 import { TopBand } from './TopBand';
@@ -23,6 +24,9 @@ export const MODALS: Record<string, (game: Game, modal: NonNullable<ReturnType<t
   replay: (game, m) => (m.kind === 'replay' ? <ReplayModal game={game} battle={m.battle} /> : null),
   over: (game) => <OverModal game={game} />,
   help: (game) => <HelpModal game={game} />,
+  leader: (game, m) => (m.kind === 'leader' ? <LeaderModal game={game} factionId={m.faction} /> : null),
+  history: (game, m) => (m.kind === 'history' ? <HistoryModal game={game} battle={m.battle} /> : null),
+  counter: (game, m) => (m.kind === 'counter' ? <CounterModal game={game} counter={m.counter} /> : null),
 };
 
 export function GameScreen({ runner }: { runner: GameRunner }) {

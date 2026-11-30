@@ -3,7 +3,7 @@ import { recordBattle, type BattleRecord } from './battles';
 import { GameCalendar } from './calendar';
 import { type Attack, launchAttack, stepAttacks, withdraw as withdrawFront } from './combat';
 import { Rng } from './rng';
-import type { Bonuses, EffectKey, FactionDef, Scenario, UpgradeDef } from './scenario';
+import type { Bonuses, EffectKey, EventEffect, FactionDef, Scenario, UpgradeDef } from './scenario';
 import { Terrain, isPassable } from './terrain';
 
 export const TICK_RATE = 10;
@@ -18,6 +18,10 @@ export const BUILDINGS: Record<BuildingKind, { name: string; cost: number; spaci
   post: { name: 'Post', cost: 300, spacing: 3, desc: 'Fortifies nearby ground against attack.' },
 };
 const POST_RADIUS = 5;
+export const SUPPLY_RANGE = 40;
+const SUPPLY_FALLOFF = 50;
+/** A house that has lost every castle town still fights, but badly supplied. */
+const NO_CITY_SUPPLY = 1.3;
 const CITY_RADIUS = 3;
 const CITY_CAP = 6000;
 const BOMB_COST = 400;
@@ -82,6 +86,8 @@ export interface PoliticsSystem {
   tradeIncome(f: FactionState): { gold: number; salt: number };
   isRevealed?(viewer: number, target: number): boolean;
   passageFor?(attacker: number, target: number): number[];
+  applyEffect?(effect: EventEffect): void;
+  isBlockaded?(faction: number): boolean;
 }
 
 export interface GameOptions {
@@ -313,6 +319,26 @@ export class Game {
   }
 
   /** Defence multiplier from posts and castle towns covering a cell. */
+  /**
+   * Armies were supplied from castle towns. Ground more than SUPPLY_RANGE cells
+   * from the attacker's nearest city costs progressively more to take.
+   */
+  supplyMultiplier(owner: number, cell: number): number {
+    const x = cell % this.w;
+    const y = (cell / this.w) | 0;
+    let best = Infinity;
+    for (const b of this.buildings) {
+      if (b.owner !== owner || b.kind !== 'city') continue;
+      const dx = (b.cell % this.w) - x;
+      const dy = ((b.cell / this.w) | 0) - y;
+      const d = dx * dx + dy * dy;
+      if (d < best) best = d;
+    }
+    if (best === Infinity) return NO_CITY_SUPPLY;
+    const distance = Math.sqrt(best);
+    return distance <= SUPPLY_RANGE ? 1 : 1 + (distance - SUPPLY_RANGE) / SUPPLY_FALLOFF;
+  }
+
   fortificationAt(cell: number, owner: number): number {
     const x = cell % this.w;
     const y = (cell / this.w) | 0;

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Game } from '../engine/game';
 import { useUi } from '../game/store';
 import { longDate } from './format';
+import { LeaderList, Timeline } from './HistoryViews';
 import { Sheet } from './Sheet';
 
 export interface ChronicleTab {
@@ -11,7 +12,11 @@ export interface ChronicleTab {
   render: (game: Game) => ReactNode;
 }
 
-export const CHRONICLE_TABS: ChronicleTab[] = [{ id: 'battles', label: 'Battles', render: (game) => <BattleList game={game} /> }];
+export const CHRONICLE_TABS: ChronicleTab[] = [
+  { id: 'timeline', label: 'Timeline', render: (game) => <Timeline game={game} /> },
+  { id: 'battles', label: 'Battles', render: (game) => <BattleList game={game} /> },
+  { id: 'leaders', label: 'Leaders', render: (game) => <LeaderList game={game} /> },
+];
 
 export function ChroniclePanel({ game }: { game: Game }) {
   useUi((s) => s.tick);

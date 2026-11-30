@@ -67,7 +67,7 @@ export function DetailPanel({ game }: { game: Game }) {
       )}
       {holderFront && (
         <Note tone="warn">
-          Unsettled ground, held by the {ownerName(game, holderFront.attacker)} garrison. Taking it back costs half and kills its garrison.
+          Unsettled ground, held by the {ownerName(game, holderFront.attacker)} garrison. If that front is overextended, taking it back costs far less.
         </Note>
       )}
       {owner === me.idx && <p className="mt-1 text-[13px] text-lacquer-soft">Use Build to put a city, market or post here.</p>}
@@ -103,7 +103,7 @@ function FrontDetail({ game, id, onClose }: { game: Game; id: number; onClose: (
       <Row label="Losses so far">{fmt(a.attackerLosses)}</Row>
       {over ? (
         <Note tone="warn">
-          Overextended: most of this front is tied up holding new ground. {mine ? 'A counter-attack would retake it cheaply. Withdraw to save the troops, or wait for the ground to settle.' : 'Strike its stippled ground now: every cell costs half and kills its garrison.'}
+          Overextended: most of this front is tied up holding new ground. {mine ? 'A counter-attack would retake it cheaply. Withdraw to save the troops, or wait for the ground to settle.' : 'Strike its stippled ground now: every cell costs far less and kills part of its garrison.'}
         </Note>
       ) : (
         <Note>New ground settles after about {settleMonths} months; until then it can be retaken cheaply.</Note>

@@ -52,6 +52,17 @@ Rules a scenario can extend hang off two hooks on `Game`: a history system (lead
 
 A front is a pool of committed troops pushing into one target. Each cell costs troops based on the defender's troop density, terrain, and nearby posts or castle towns. Speed rises with the square root of the attacker's advantage, slowed by terrain. New ground is held by a garrison until it settles (about three months). A front holding more unsettled cells than its size allows is overextended: its fresh ground costs the enemy far less to retake, each retaken cell kills its garrison, and if it keeps losing ground it routs. Withdrawing saves most troops but gives up every unsettled cell, so it is a real choice rather than a free reset.
 
+Armies are supplied from castle towns: ground more than 40 cells from the attacker's nearest city costs progressively more, and a house that has lost every city fights at a flat penalty. This keeps very large domains from rolling over distant land and makes cities worth building near a front.
+
+### History model
+
+`history.json` holds leaders, counter-strategies, historical battles and timeline events, each with sources. `src/engine/history.ts` applies them:
+
+- Leaders die on their real date, or when a rule ties their death to an event (Yoshimoto if his march is routed by the Oda before mid-1561; Katsuyori, Ujimasa, Yoshikage and Tatsuoki if they lose their home province). Heirs bring a different AI strategy. A player's succession costs at most 10% of troops and a few months of slower growth, so it never ends the game.
+- Each leader has a strategy preset in `src/engine/ai.ts` (grand march, methodical, fortress, schemer and so on). The AI's temper varies a little per seed.
+- Counter-strategies change combat costs when a side fights a strategy the way history beat it (Okehazama, Nagashino, Odawara, outlasting Kenshin, the salt embargo) and the UI explains why.
+- A major battle that matches a historical one by factions, provinces and date window is renamed and gets a "What really happened" panel.
+
 ## Design
 
 The look follows Momoyama-period folding screens (byōbu), the dominant visual art of the Sengoku period itself: gold-leaf grounds laid in square sheets, golden cloud bands (suyari-gasumi) that frame scenes, mineral pigments (azurite, malachite, cinnabar) and black lacquer. The HUD is built as those cloud bands floating over the map, which is the one bold element; everything else is quiet.
@@ -75,7 +86,7 @@ What we took from strategy and history interfaces: Into the Breach's telegraphin
 ## Status
 
 - Battlefield (terrain, fronts, overextension, routs, withdrawal, sea landings, buildings, upgrades, fire bombs, battle replays): done.
-- Leaders and history: planned next.
+- Leaders and history (leader cards, signature strategies, counter-strategies, what-really-happened panels, succession on real dates, timeline): done.
 - Politics and economy (trade routes, alliances, treaties, spies): planned after that.
 
 ## Known issues
@@ -83,6 +94,7 @@ What we took from strategy and history interfaces: Into the Breach's telegraphin
 - Province borders are approximations grown from seed points, not surveyed boundaries.
 - Kanji render in the system font, so seals look different across platforms.
 - The map data is bundled into the main script (about 200 kB gzipped in total).
+- AI-only balance: the Mōri finish as the largest house in nearly every AI-only match (about 30% of the land on average). Their region has the most room to grow and the Miyoshi decline after 1564, which loosely matches history, but no house should be that certain. Coalitions against the leading house are planned with alliances.
 
 ## Planned
 

@@ -107,14 +107,14 @@ export function HelpModal({ game }: { game: Game }) {
         </p>
         <p>
           <b>Overextension.</b> New ground is held by part of the front until it settles (stippled cells). When most of a front is holding ground, its banner turns red: it
-          is overextended, and anyone who strikes that ground pays half.
+          is overextended, and anyone who strikes that ground pays far less.
         </p>
         <p>
           <b>Withdraw.</b> Tap your banner and withdraw to bring most of the troops home. You give up every cell that has not settled.
         </p>
         <p>
           <b>Grow.</b> Troops grow faster when you are below your cap. Cities raise the cap, markets earn gold, and coast makes {game.sc.core.tradeGood.name.toLowerCase()}. Without{' '}
-          {game.sc.core.tradeGood.name.toLowerCase()} your troops grow at half speed.
+          {game.sc.core.tradeGood.name.toLowerCase()} your troops grow about a third more slowly.
         </p>
         <p>
           <b>Win.</b> Hold {Math.round(game.sc.core.victoryShare * 100)}% of the land, or hold the most when the scenario ends in {game.sc.core.end.slice(0, 4)}.

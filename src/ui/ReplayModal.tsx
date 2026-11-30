@@ -73,7 +73,7 @@ export function ReplayCanvas({ game, record }: { game: Game; record: BattleRecor
   return (
     <div>
       <div className="relative overflow-hidden rounded-xl bg-azurite ring-1 ring-lacquer/30">
-        <canvas ref={ref} className="block w-full" style={{ imageRendering: 'pixelated', aspectRatio: `${rw} / ${rh}`, maxHeight: '46dvh', objectFit: 'contain' }} />
+        <canvas ref={ref} className="block w-full" style={{ imageRendering: 'pixelated', aspectRatio: `${rw} / ${rh}`, maxHeight: 'min(46dvh, 60vw)', objectFit: 'contain' }} />
         <span className="num absolute left-2 top-2 rounded-full bg-lacquer/80 px-2.5 py-0.5 text-[12px] text-gofun">{longDate(date)}</span>
       </div>
       <div className="mt-2 flex items-center gap-3">

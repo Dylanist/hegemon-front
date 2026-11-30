@@ -1,4 +1,4 @@
-import { GARRISON_PER_CELL, isOverextended } from './combat';
+import { GARRISON_PER_CELL, holdLimit, isOverextended } from './combat';
 import type { BuildingKind, FactionState, Game } from './game';
 import { NEUTRAL, NONE } from './game';
 import type { UpgradeTab } from './scenario';
@@ -20,8 +20,10 @@ export interface StrategyParams {
   build: Record<BuildingKind, number>;
   tabs: UpgradeTab[];
   bombs: number;
-  /** Months (0 = January) in which new offensives are opened; empty = any. */
-  campaignMonths: number[];
+  /** Attacks the strongest neighbour rather than the weakest. */
+  prefersStrong: boolean;
+  /** Stops a front once its unsettled ground reaches this share of its limit (0 = never). */
+  caution: number;
   /** One big front at a time, aimed at the richest neighbour. */
   grandMarch: boolean;
   /** Prefers attacking across mountains and hills. */
@@ -44,7 +46,8 @@ export const STRATEGIES: Record<string, StrategyParams> = {
     build: { city: 1, market: 1, post: 0.6 },
     tabs: ['military', 'fronts', 'technology'],
     bombs: 0.1,
-    campaignMonths: [],
+    prefersStrong: false,
+    caution: 0,
     grandMarch: false,
     likesHighGround: false,
     spy: 0.05,
@@ -52,6 +55,24 @@ export const STRATEGIES: Record<string, StrategyParams> = {
     diplomacy: 0.5,
   },
 };
+
+const preset = (p: Partial<StrategyParams>): StrategyParams => ({ ...STRATEGIES.balanced, ...p });
+
+// Signature strategies. Each follows how the leader cards describe the lord.
+Object.assign(STRATEGIES, {
+  decisive_strike: preset({ attackAt: 0.45, commit: 0.5, maxFronts: 2, weakWeight: 1.3, counter: 0.95, withdraw: 0.5, build: { city: 1, market: 1.4, post: 0.4 }, tabs: ['military', 'technology', 'fronts'], treachery: 0.3 }),
+  grand_march: preset({ attackAt: 0.4, commit: 0.55, grandMarch: true, counter: 0.2, withdraw: 0.03, build: { city: 1, market: 1.2, post: 0.3 }, diplomacy: 0.4 }),
+  cautious: preset({ attackAt: 0.7, commit: 0.3, maxFronts: 1, counter: 0.35, withdraw: 0.6, build: { city: 1, market: 1, post: 1.4 }, tabs: ['fronts', 'military', 'technology'], caution: 0.7, diplomacy: 0.7 }),
+  loyal_ally: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, counter: 0.6, withdraw: 0.4, treachery: 0.05, diplomacy: 0.9, build: { city: 1, market: 1, post: 1 } }),
+  methodical: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, counter: 0.6, withdraw: 0.6, likesHighGround: true, caution: 0.85, build: { city: 1, market: 0.8, post: 1.2 }, tabs: ['military', 'fronts', 'technology'], treachery: 0.6 }),
+  cavalry_charge: preset({ attackAt: 0.35, commit: 0.6, maxFronts: 3, counter: 0.4, withdraw: 0.08, build: { city: 1, market: 1, post: 0.3 } }),
+  righteous_campaign: preset({ attackAt: 0.5, commit: 0.55, maxFronts: 2, prefersStrong: true, counter: 0.7, withdraw: 0.3, treachery: 0, diplomacy: 0.6 }),
+  fortress: preset({ attackAt: 0.6, commit: 0.35, maxFronts: 2, counter: 0.85, withdraw: 0.5, build: { city: 1, market: 1, post: 2 }, tabs: ['fronts', 'military', 'technology'], caution: 0.8, treachery: 0.3 }),
+  schemer: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, neutralWeight: 1.2, counter: 0.9, withdraw: 0.5, spy: 0.4, treachery: 0.5, diplomacy: 0.7 }),
+  capital_power: preset({ attackAt: 0.55, commit: 0.4, maxFronts: 2, build: { city: 1, market: 2, post: 0.6 }, tabs: ['technology', 'military', 'fronts'], diplomacy: 0.7 }),
+  defensive: preset({ attackAt: 0.6, commit: 0.35, maxFronts: 1, counter: 0.7, withdraw: 0.5, build: { city: 1, market: 1, post: 1.6 }, tabs: ['fronts', 'military', 'technology'] }),
+  diplomat: preset({ attackAt: 0.75, commit: 0.3, maxFronts: 1, counter: 0.4, withdraw: 0.6, build: { city: 1, market: 1.6, post: 1 }, diplomacy: 0.95, treachery: 0.2 }),
+});
 
 export function strategyParams(id: string): StrategyParams {
   return STRATEGIES[id] ?? STRATEGIES.balanced;
@@ -65,7 +86,12 @@ export class AiBrain {
     private readonly idx: number,
   ) {
     this.offset = (idx * 3) % 10;
+    // Each lord's temper varies a little from game to game, so the same start
+    // does not always play out the same way.
+    this.temper = 0.8 + game.rng.next() * 0.4;
   }
+
+  private readonly temper: number;
 
   get faction(): FactionState {
     return this.game.faction(this.idx);
@@ -73,7 +99,13 @@ export class AiBrain {
 
   params(): StrategyParams {
     const id = this.game.history?.strategyOf(this.faction) ?? 'balanced';
-    return strategyParams(id);
+    const base = strategyParams(id);
+    return {
+      ...base,
+      attackAt: base.attackAt / this.temper,
+      commit: Math.min(0.8, base.commit * this.temper),
+      neutralWeight: base.neutralWeight * (2 - this.temper),
+    };
   }
 
   think() {
@@ -95,6 +127,10 @@ export class AiBrain {
   private manageFronts(p: StrategyParams) {
     const g = this.game;
     for (const a of this.myFronts()) {
+      if (p.caution > 0 && a.state === 'advancing' && a.garrisonCells > holdLimit(g, a) * p.caution) {
+        a.state = 'holding';
+        continue;
+      }
       if (!isOverextended(g, a) || a.target === NEUTRAL) continue;
       const underCounter = g.attacks.some((o) => o.attacker === a.target && o.target === this.idx && o.state === 'advancing');
       if (underCounter && g.rng.chance(p.withdraw)) g.withdraw(this.idx, a.id);
@@ -113,7 +149,7 @@ export class AiBrain {
       const fresh = enemy.fresh[enemy.fresh.length - 1];
       const focus = fresh !== undefined && g.owner[fresh] === enemy.attacker ? fresh : enemy.focus;
       const troops = Math.max(f.troops * 0.55, enemy.garrisonCells * GARRISON_PER_CELL * 0.8);
-      g.attack(this.idx, focus, Math.min(troops, f.troops));
+      g.attack(this.idx, focus, Math.min(troops, f.troops * 0.7));
       return;
     }
   }
@@ -147,6 +183,7 @@ export class AiBrain {
       }
     }
     if (kind === 'city' && f.troops < g.troopCap(f) * 0.6) kind = 'market';
+    if (g.count(this.idx, 'city') === 0) kind = 'city';
     if (f.gold < g.buildCost(this.idx, kind) + reserve) return;
     const cell = kind === 'post' ? this.postSite() : this.townSite();
     if (cell >= 0) g.build(this.idx, kind, cell);
@@ -209,7 +246,6 @@ export class AiBrain {
     if (fronts.length >= (p.grandMarch ? 1 : p.maxFronts)) return;
     const cap = g.troopCap(f);
     if (f.troops < cap * p.attackAt || f.troops < 600) return;
-    if (p.campaignMonths.length && !p.campaignMonths.includes(g.calendar.monthIndex(g.tick))) return;
 
     const target = this.chooseTarget(p);
     if (!target) return;
@@ -238,8 +274,8 @@ export class AiBrain {
       } else {
         const other = g.faction(nb);
         const ratio = f.troops / Math.max(1, other.troops);
-        if (ratio < 0.7 && !p.grandMarch && !(other.idx === g.leader().idx && g.share(other) > 0.2)) continue;
-        score = p.weakWeight * ratio;
+        if (ratio < 0.7 && !p.grandMarch && !p.prefersStrong && !(other.idx === g.leader().idx && g.share(other) > 0.2)) continue;
+        score = p.prefersStrong ? 1 + other.troops / Math.max(1, f.troops) : p.weakWeight * ratio;
         // Neighbours close ranks against whoever is pulling ahead, as the leagues against Nobunaga did.
         const share = g.share(other);
         if (share > 0.15 && other.idx === g.leader().idx) score *= 1 + (share - 0.15) * 6;

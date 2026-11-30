@@ -123,6 +123,8 @@ export interface CounterDef {
   against: string[];
   trigger: 'counterOverextended' | 'defendNearPostWithFirearms' | 'siegeBlockaded' | 'outlastOffensive' | 'embargo';
   bonus: number;
+  /** Upgrade the countering side must own for the counter to apply. */
+  requiresUpgrade?: string;
   explanation: string;
   history: string;
   sources: string[];
@@ -141,7 +143,8 @@ export interface BattleDef {
   strengths: string;
   debate: string;
   why: string;
-  realWinner: 'attacker' | 'defender' | 'inconclusive';
+  /** Faction id of the real winner, or 'inconclusive'. */
+  realWinner: string;
   sources: string[];
 }
 

@@ -1,11 +1,16 @@
-import { buildScenario, type MapFile, type Scenario, type ScenarioCore } from '../engine/scenario';
+import { buildScenario, type MapFile, type Scenario, type ScenarioCore, type ScenarioHistory } from '../engine/scenario';
+import sengokuHistory from './sengoku-1560/history.json';
 import sengokuCore from './sengoku-1560/scenario.json';
 import sengokuMap from './sengoku-1560/map.json';
 
 // To add an era, create a folder with scenario.json, history.json,
 // politics.json and a map.json from scripts/build-map.ts, then list it here.
 const builders: Record<string, () => Scenario> = {
-  'sengoku-1560': () => buildScenario(sengokuCore as unknown as ScenarioCore, sengokuMap as unknown as MapFile),
+  'sengoku-1560': () => buildScenario(
+      sengokuCore as unknown as ScenarioCore,
+      sengokuMap as unknown as MapFile,
+      sengokuHistory as unknown as ScenarioHistory,
+    ),
 };
 
 const cache = new Map<string, Scenario>();

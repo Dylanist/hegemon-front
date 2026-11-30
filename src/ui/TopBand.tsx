@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { sfx } from '../audio/sfx';
 import type { Game } from '../engine/game';
 import { useUi } from '../game/store';
+import { formatTroops } from '../render/MapRenderer';
 import { fmt, longDate, shortDate } from './format';
 import { Icon } from './Icons';
 import { Seal } from './Seal';
@@ -30,7 +31,9 @@ export function TopBand({ game }: { game: Game }) {
           onClick={() => openModal({ kind: 'leader', faction: me.def.id })}
           aria-label={`${me.def.name} leader card`}
         >
-          <Seal text={me.def.kanji} color={me.def.color} size={30} className="sm:size-9" />
+          <span className="hidden sm:block">
+            <Seal text={me.def.kanji} color={me.def.color} size={36} />
+          </span>
           <span className="hidden min-w-0 flex-col leading-tight md:flex">
             <span className="truncate font-display text-[17px] font-bold">{me.def.name}</span>
             {leader && <span className="truncate text-[12px] text-lacquer-soft">{leader}</span>}
@@ -72,7 +75,10 @@ export function TopBand({ game }: { game: Game }) {
           <Tip label={`Troops: ${fmt(me.troops)} of a ${fmt(cap)} cap. Growing ${fmt(me.income.growth * month)} a month; growth slows as you near the cap. Cities raise it.`}>
             <span className="flex items-center gap-1" data-testid="troops">
               <Icon.Troops size={18} />
-              <span className="num text-[14px] font-bold sm:text-[15px]">{fmt(me.troops)}</span>
+              <span className="num text-[14px] font-bold sm:text-[15px]">
+                <span className="sm:hidden">{formatTroops(me.troops)}</span>
+                <span className="hidden sm:inline">{fmt(me.troops)}</span>
+              </span>
               <span className="num hidden text-[12px] text-lacquer-soft lg:inline">/ {fmt(cap)}</span>
             </span>
           </Tip>
