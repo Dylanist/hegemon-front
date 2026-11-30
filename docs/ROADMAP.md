@@ -95,6 +95,9 @@ What we took from strategy and history interfaces: Into the Breach's telegraphin
 
 ## Status
 
+Performance, measured on the production build at four times game speed: 60 fps with the CPU throttled 2x at 1366x768, and 59 fps throttled 4x on a 390x844 phone viewport. The headless simulation runs about 5,000–7,500 ticks a second, so a 30-year match simulates in about four seconds.
+
+
 - Battlefield (terrain, fronts, overextension, routs, withdrawal, sea landings, buildings, upgrades, fire bombs, battle replays): done.
 - Leaders and history (leader cards, signature strategies, counter-strategies, what-really-happened panels, succession on real dates, timeline): done.
 - Politics and economy (trade routes with blockades and raids, alliances with shared defence and betrayal, treaties with reputation, spies): done.
@@ -104,8 +107,14 @@ What we took from strategy and history interfaces: Into the Breach's telegraphin
 - Province borders are approximations grown from seed points, not surveyed boundaries.
 - Kanji render in the system font, so seals look different across platforms.
 - The map data is bundled into the main script (about 200 kB gzipped in total).
-- AI-only balance: the Mōri finish as the largest house in nearly every AI-only match (about 30% of the land on average). Their region has the most room to grow and the Miyoshi decline after 1564, which loosely matches history, but no house should be that certain. Coalitions against the leading house are planned with alliances.
+- AI-only balance (200 matches, 30 years each, no player): the Mōri finish as the largest house in 71.5% of matches and the Hōjō in 28%; nobody reaches the 60% victory share, and the largest average share is 24%. The two houses with the most room to grow on the edges of the map, both real regional powers of the period, win most AI-only games, so balance between the central houses still needs work. The AI Oda rarely survive without a player; with a player the Okehazama counter works as intended.
 
 ## Planned
 
-See Status. Beyond the three feature phases: a second scenario (Mongol-era Asia) to prove the data format, saved games, and a seeded "daily challenge".
+1. A second scenario, Mongol-era Asia, to prove that new eras need only data files.
+2. Saved games in local storage, and a seeded daily challenge with a shared starting position.
+3. A naval layer: sea fronts, pirate allies such as the Murakami, and blockades at sea as well as on land.
+4. Named castles as landmarks with their own garrisons and fall events (Inabayama, Odawara, Ichijōdani).
+5. The Ikkō-ikki and other religious leagues as active houses, with their own way of fighting.
+
+Smaller items: a kanji subset font so seals look the same everywhere, keyboard navigation of the map, and a Japanese translation.

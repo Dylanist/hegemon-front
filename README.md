@@ -11,7 +11,10 @@ Play it at https://dylanist.github.io/hegemon-front/
 - New ground is held by part of the front until it settles (the stippled cells). A front that holds too much unsettled ground is **overextended**: its banner turns red and dashed, and striking that ground costs far less. Strike hard enough and the front routs.
 - Tap your own banner to **withdraw**. Most of the troops come home, but you give up every cell that has not settled.
 - Build **cities** (troop cap and growth), **markets** (gold) and **posts** (border defence). Buy upgrades under Military, Fronts and Technology.
-- Coastal land makes salt. Without it your troops grow more slowly.
+- Coastal land makes salt. Without it your troops grow more slowly. Buy or sell it along trade routes in the **Council**, where you also make alliances, ceasefires, pacts and tribute demands. Breaking your word costs trust.
+- **Spies** count an enemy army, sabotage a front or stir up unrest, but can be caught.
+- Every rival is a real lord who fights the way they did. Their leader cards (tap their land, or open the Chronicle) give their story, strengths and how history beat them; beating them the same way earns a bonus. Leaders die when they did in history, and heirs play differently.
+- After key battles such as Okehazama or Nagashino, compare your result with what really happened.
 - Hold 60% of the land to win, or hold the most when the scenario ends in 1590.
 
 Space pauses, 1–3 set the speed, A attacks the selected region and Esc closes panels.
