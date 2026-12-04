@@ -6,18 +6,23 @@ Play it at https://dylanist.github.io/hegemon-front/
 
 ## How to play
 
-- Pick a house. The Oda are the classic start: one small province, with the Imagawa army already marching through it.
-- Tap land next to yours and press **Attack**. The slider sets how much of your army goes. The side with more troops at the border wins ground; forests, rivers and mountains favour the defender.
-- New ground is held by part of the front until it settles (the stippled cells). A front that holds too much unsettled ground is **overextended**: its banner turns red and dashed, and striking that ground costs far less. Strike hard enough and the front routs.
-- Tap your own banner to **withdraw**. Most of the troops come home, but you give up every cell that has not settled.
-- Build **cities** (troop cap and growth), **markets** (gold) and **posts** (border defence). Buy upgrades under Military, Fronts and Technology.
-- Coastal land makes salt. Without it your troops grow more slowly. Buy or sell it along trade routes in the **Council**, where you also make alliances, ceasefires, pacts and tribute demands. Breaking your word costs trust.
-- **Spies** count an enemy army, sabotage a front or stir up unrest, but can be caught.
-- Every rival is a real lord who fights the way they did. Their leader cards (tap their land, or open the Chronicle) give their story, strengths and how history beat them; beating them the same way earns a bonus. Leaders die when they did in history, and heirs play differently.
-- After key battles such as Okehazama or Nagashino, compare your result with what really happened.
-- Hold 60% of the land to win, or hold the most when the scenario ends in 1590.
+Press **Play** and click (or tap) the shimmering land next to yours. That is an attack: your troops start pushing at once and keep going until the land is taken, you stop them, or they run low.
 
-Space pauses, 1–3 set the speed, A attacks the selected region and Esc closes panels.
+| Do this | Desktop | Phone |
+| --- | --- | --- |
+| Attack | Click land next to yours | Tap it |
+| Stop an attack | Click that land again, click its chip at the bottom, or press Esc | Tap it again, or tap its chip |
+| How many troops go | 15%, 30%, 50% or All at the bottom; keys 1–4 or Shift + wheel | Tap 15%, 30%, 50% or All |
+| Build | Right-click your land, pick a building | Press and hold your land |
+| Bombard | Right-click enemy land near your siege battery | Press and hold it |
+| Everything else | **Menu** (or M) | **Menu** |
+
+- The side with more troops at a border wins ground. Forests, rivers and mountains help the defender, and so do castle towns.
+- A front that pushes too far is **stretched**: its chip turns red and enemies retake that ground cheaply. Pull back in time.
+- **Castle towns** raise your troop cap and fortify the land around them, **markets** earn gold, **ports** let your armies cross the sea, and a **siege battery** bombards enemy land within range (the scenario file sets which long-range weapon an era has).
+- The menu holds upgrades (Army), alliances, salt trade and spies (Diplomacy), the timeline, leader cards and battle replays (Chronicle), and speed, sound and help (Game).
+- Every rival is a real lord of 1560 who fights the way they did. After a battle that really happened, a card offers what really happened; leader cards tell their story and how history beat them.
+- Hold 60% of the land to win, or the most when the scenario ends in 1590. The Takeda are the default start; the Oda are the hard one, with the Imagawa army already in Owari.
 
 ## Running locally
 

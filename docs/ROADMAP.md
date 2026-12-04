@@ -40,7 +40,7 @@ src/engine/      pure simulation, no DOM: runs headless in tests and the balance
 src/scenarios/   one folder per scenario, data only
 src/render/      canvas renderer for the map
 src/game/        game loop (runner) and UI store (Zustand)
-src/ui/          React components
+src/ui/          React components (Hud, RadialMenu, Drawer, MapView, commands.ts)
 src/audio/       synthesised sound effects
 ```
 
@@ -50,7 +50,7 @@ Rules a scenario can extend hang off two hooks on `Game`: a history system (lead
 
 ### Combat model
 
-A front is a pool of committed troops pushing into one target. Each cell costs troops based on the defender's troop density, terrain, and nearby posts or castle towns. Speed rises with the square root of the attacker's advantage, slowed by terrain. New ground is held by a garrison until it settles (about three months). A front holding more unsettled cells than its size allows is overextended: its fresh ground costs the enemy far less to retake, each retaken cell kills its garrison, and if it keeps losing ground it routs. Withdrawing saves most troops but gives up every unsettled cell, so it is a real choice rather than a free reset.
+A front is a pool of committed troops pushing into one target. Each cell costs troops based on the defender's troop density, terrain, and nearby castle towns. Speed rises with the square root of the attacker's advantage, slowed by terrain. New ground is held by a garrison until it settles (about three months). A front holding more unsettled cells than its size allows is overextended: its fresh ground costs the enemy far less to retake, each retaken cell kills its garrison, and if it keeps losing ground it routs. Withdrawing saves most troops but gives up every unsettled cell, so it is a real choice rather than a free reset.
 
 Armies are supplied from castle towns: ground more than 40 cells from the attacker's nearest city costs progressively more, and a house that has lost every city fights at a flat penalty. This keeps very large domains from rolling over distant land and makes cities worth building near a front.
 
@@ -73,48 +73,72 @@ Armies are supplied from castle towns: ground more than 40 cells from the attack
 - Trade: salt routes are drawn between capitals over land and sea. A route through the land of a house at war with either partner is blockaded; a neighbour can raid it for gold at the cost of a war and some reputation. Embargoes from the history data close routes for three years.
 - Spies: count an army (exact troop numbers for six months), sabotage a front, or stir unrest. Agents can be caught, which costs reputation.
 
+## Controls
+
+The game is built to pass one test: a new player is attacking within ten seconds without reading anything. The Playwright suite scripts it (`first ten seconds` in `tests/e2e/game.spec.ts`): load the page, press Play, click outward from the capital until a front starts, and fail if that takes more than ten seconds or if anything popped up on the way.
+
+| Action | Desktop | Touch | Clicks |
+| --- | --- | --- | --- |
+| Attack | Left-click enemy or unclaimed land next to yours | Tap | 1 |
+| Strength | 15 / 30 / 50 / All, always on screen; keys 1–4, Shift + wheel. Persists in local storage | Tap | 0 per attack |
+| Cancel | Click the same land again (including ground the front just took), click its chip, or Esc | Tap | 1 |
+| Build | Right-click own land, pick from the radial | Long-press, pick | 2 |
+| Strike | Right-click enemy land, pick the strike | Long-press, pick | 2 |
+| Everything else | One Menu drawer (M) | Menu | 1 to open |
+
+`src/ui/commands.ts` holds what a click or a radial choice does; `MapView.tsx` only turns pointer events into those calls. Buildings are city, factory and port (the scenario names them castle town, market and port) plus the strike building. The strike is scenario data (`strike` in `scenario.json`): weapon type (`bombardment` or `missile`), building name, verb, cost, range, radius, power and cooldown. The 1560 scenario uses a siege battery that bombards; a later era sets `missile` and gets a silo, an arc and one large blast instead of a scattered barrage. The Technology upgrades raise strike damage and shorten the reload. Ports are needed to land troops across the sea.
+
 ## Design
 
-The look follows Momoyama-period folding screens (byōbu), the dominant visual art of the Sengoku period itself: gold-leaf grounds laid in square sheets, golden cloud bands (suyari-gasumi) that frame scenes, mineral pigments (azurite, malachite, cinnabar) and black lacquer. The HUD is built as those cloud bands floating over the map, which is the one bold element; everything else is quiet.
+The look follows Momoyama-period folding screens (byōbu), the dominant visual art of the Sengoku period itself: gold-leaf grounds, mineral pigments (azurite, malachite, cinnabar) and black lacquer. The map is the hero and fills the screen.
 
-- Type: Shippori Mincho B1 for names and history, Zen Kaku Gothic New for numbers and controls. Only the Latin subsets are bundled; kanji fall back to the system's Japanese fonts to keep the download small.
-- Colour: faction colours are saturated pigments chosen to stay distinct on gold land and blue sea; cinnabar is reserved for danger and the primary attack action.
-- Information: the map is the interface. One contextual action at a time sits in the bottom band; details open on demand in a side scroll (desktop) or bottom sheet (phone). First-time tips explain each feature once.
-- Icons are drawn for the game (nobori banner, koban, war fan, watch post); no icon library.
-- Sound is synthesised with WebAudio (taiko, wooden clappers, plucked string).
+- Screen: only troops and gold (top left), the Menu button (top right), the strength control and chips for your own fronts (bottom). Nothing else stays on screen.
+- Progressive disclosure: everything beyond attacking sits behind a right-click or long-press (build, strike, who leads them) or in the single Menu drawer (Army upgrades, Diplomacy with Council and Spies, Chronicle, Game). The drawer is a side panel on desktop and a bottom sheet on phones.
+- Notices: at most one on screen, auto-dismissing after a few seconds, never stacked, and none in the first 30 seconds. Only gameplay reaches it (you are attacked, a front broke, an ally needs help). History goes to the Chronicle, which shows a dot on the Menu button.
+- Hints: three only, each shown once and in context: attack (at the start, with the attackable land shimmering), build (once you can afford something, after the quiet start) and strike (after your first siege battery).
+- History in layers: leader cards from the radial ("Who leads them") or the Chronicle; after a battle that really happened, one dismissible "What really happened" card, shown only when none of your fronts is fighting.
+- Feedback: hover card with owner, leader and what a click would do; cursor changes over attackable land; drum sound and a rising troop count on launch; +N/−N over your fronts every second; the troop figure flashes green or red; strikes show a barrage or a missile arc. Phones get short vibrations.
+- Colour: faction colours are Paul Tol's colour-blind-safe sets (bright, vibrant and muted), checked against the gold land and blue sea. Your own border is drawn light; unclaimed land is desaturated. The attackable band is a light/dark checker shimmering in opposite phase, so it reads on any faction colour.
+- Accessibility: tap targets of at least 44 px, keyboard controls for every action except map building, focus moves into the radial menu, `prefers-reduced-motion` turns animations off.
+- The default start is the Takeda, not the Oda. With a scripted first-time player (clicks the shimmering land now and then, never opens the menu) the Oda fell within ten years in all 30 test games, while the Takeda, Uesugi, Mōri and Hōjō survived all 20 each. The Oda are one tap away and marked as the hard start (`defaultFaction` and `hardStart` in the scenario).
 
-What we took from strategy and history interfaces: Into the Breach's telegraphing (enemy fronts show strength and whether they are overextended before you commit), Polytopia's flat legible colour, and the "details on demand" pattern of good interactive history pieces.
+Type: Shippori Mincho B1 for names and history, Zen Kaku Gothic New for numbers and controls (Latin subsets only; kanji fall back to system fonts). Icons are drawn for the game. Sound is synthesised with WebAudio (taiko, wooden clappers, plucked string).
 
 ### Stack choices that differ from the original plan
 
-- Canvas 2D instead of PixiJS: the map is one small image scaled up; a WebGL scene graph adds weight without benefit.
+- Canvas 2D instead of PixiJS: the map is one small image scaled up; a WebGL scene graph adds weight without benefit. The canvas is capped at 1.5x pixel density, which keeps 60 fps on high-density laptops.
 - WebAudio synthesis instead of Howler: no audio files to license, host or download.
-- Radix primitives styled directly with Tailwind instead of generated shadcn/ui components: the handful of components needed (dialog, tabs, slider, tooltip) carry a bespoke look, so the shadcn defaults would all have been overridden.
-- CSS animation instead of Framer Motion or GSAP: the motion is a few transitions; a library is not needed.
-- Natural Earth instead of historical-basemaps for borders: historical-basemaps has a single low-precision polygon for all of Japan in its 1530 and 1600 maps and is GPL-3.0, so it cannot give daimyō borders. The Seshat databank could not be reached when the scenario was researched, so no data was taken from it.
+- Radix primitives (dialog, tabs, tooltip) styled with Tailwind instead of generated shadcn/ui components, whose defaults would all have been overridden.
+- CSS animation instead of Framer Motion or GSAP: the motion is a few transitions and keyframes.
+- Natural Earth instead of historical-basemaps for borders: historical-basemaps has a single low-precision polygon for all of Japan in its 1530 and 1600 maps and is GPL-3.0, so it cannot give daimyō borders. The Seshat databank could not be reached when the scenario was researched.
 
 ## Status
 
-Performance, measured on the production build at four times game speed: 60 fps with the CPU throttled 2x at 1366x768, and 59 fps throttled 4x on a 390x844 phone viewport. The headless simulation runs about 5,000–7,500 ticks a second, so a 30-year match simulates in about four seconds.
+All three feature phases and the interaction redesign are done.
 
+- Battlefield (terrain, fronts, overextension, routs, withdrawal, ports and sea landings, buildings, upgrades, bombardment, battle replays).
+- Leaders and history (leader cards, signature strategies, counter-strategies, what-really-happened cards, succession on real dates, timeline).
+- Politics and economy (trade routes with blockades and raids, alliances with shared defence and betrayal, treaties with reputation, spies).
+- Controls and interface as described above.
 
-- Battlefield (terrain, fronts, overextension, routs, withdrawal, sea landings, buildings, upgrades, fire bombs, battle replays): done.
-- Leaders and history (leader cards, signature strategies, counter-strategies, what-really-happened panels, succession on real dates, timeline): done.
-- Politics and economy (trade routes with blockades and raids, alliances with shared defence and betrayal, treaties with reputation, spies): done.
+Measured on the production build, at four times game speed in a running war: 55–60 fps on a 1440x900 laptop viewport at 2x density with the CPU throttled 2x, and 59–60 fps on a Pixel 7 viewport throttled 4x. In the scripted first-ten-seconds test the first front starts 1.4 s after page load on desktop and 2.4 s on the phone viewport.
 
 ## Known issues
 
 - Province borders are approximations grown from seed points, not surveyed boundaries.
 - Kanji render in the system font, so seals look different across platforms.
 - The map data is bundled into the main script (about 200 kB gzipped in total).
-- AI-only balance (200 matches, 30 years each, no player): the Mōri finish as the largest house in 71.5% of matches and the Hōjō in 28%; nobody reaches the 60% victory share, and the largest average share is 24%. The two houses with the most room to grow on the edges of the map, both real regional powers of the period, win most AI-only games, so balance between the central houses still needs work. The AI Oda rarely survive without a player; with a player the Okehazama counter works as intended.
+- AI-only balance (200 matches of 30 years, no player, rerun after the redesign with the same result): the Mōri finish as the largest house in 71.5% of matches and the Hōjō in 28%; nobody reaches the 60% victory share and the largest average share is 24%. The two houses with room to grow on the edges of the map win most AI-only games; balance between the central houses still needs work. Without a player the Oda survive 30 years in only 16% of matches.
+- The Oda start is very hard for a new player: the Imagawa army is in Owari from the first day. Counter-attacking the Imagawa front once it is stretched, as Nobunaga did, is the way through, but nothing on the main screen points a new player to it.
+- At the start view of the largest houses (Miyoshi, Takeda) each map cell is only about three pixels, so the shimmering band is thin; zooming in helps.
+- Building has no keyboard path: the radial menu opens only from a right-click or long-press on the map.
 
 ## Planned
 
-1. A second scenario, Mongol-era Asia, to prove that new eras need only data files.
+1. A short first-battle cue for hard starts: when an enemy front into your land is stretched, pulse it and let one click counter-attack it.
 2. Saved games in local storage, and a seeded daily challenge with a shared starting position.
-3. A naval layer: sea fronts, pirate allies such as the Murakami, and blockades at sea as well as on land.
-4. Named castles as landmarks with their own garrisons and fall events (Inabayama, Odawara, Ichijōdani).
-5. The Ikkō-ikki and other religious leagues as active houses, with their own way of fighting.
+3. A second scenario in a later era, using `strike.weapon: "missile"` and silos, to prove new eras need only data files.
+4. Keyboard map cursor (arrow keys to move, Enter to attack, B to build) so the whole game is playable without a pointer.
+5. A naval layer: sea fronts, pirate allies such as the Murakami, and blockades at sea.
 
-Smaller items: a kanji subset font so seals look the same everywhere, keyboard navigation of the map, and a Japanese translation.
+Smaller items: a kanji subset font so seals look the same everywhere, named castles as landmarks, and a Japanese translation.
