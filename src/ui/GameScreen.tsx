@@ -2,59 +2,51 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import type { ReactNode } from 'react';
 import type { Game } from '../engine/game';
 import type { GameRunner } from '../game/runner';
-import { type Panel, useUi } from '../game/store';
-import { BottomBand, TOOLS } from './BottomBand';
-import { BuildPanel } from './BuildPanel';
-import { ChroniclePanel } from './ChroniclePanel';
-import { CouncilPanel } from './CouncilPanel';
-import { DetailPanel } from './DetailPanel';
-import { MapView } from './MapView';
+import { type Modal, useUi } from '../game/store';
+import { Drawer } from './Drawer';
 import { CounterModal, HistoryModal, LeaderModal } from './HistoryViews';
-import { HelpModal, HintCard, OverModal, Toasts } from './Overlays';
+import { FrontChips, HintBubble, HistoryCard, HoverCard, MenuButton, NoticeBar, ResourcePlaque, StrengthControl } from './Hud';
+import { MapView } from './MapView';
+import { OverModal } from './Overlays';
+import { RadialMenu } from './RadialMenu';
 import { ReplayModal } from './ReplayModal';
-import { SpiesPanel } from './SpiesPanel';
-import { TopBand } from './TopBand';
-import { UpgradesPanel } from './UpgradesPanel';
 
-export const PANELS: Partial<Record<Exclude<Panel, null>, (game: Game) => ReactNode>> = {
-  build: (game) => <BuildPanel game={game} />,
-  upgrades: (game) => <UpgradesPanel game={game} />,
-  chronicle: (game) => <ChroniclePanel game={game} />,
-  council: (game) => <CouncilPanel game={game} />,
-  spies: (game) => <SpiesPanel game={game} />,
-};
+function modalView(game: Game, m: NonNullable<Modal>): ReactNode {
+  switch (m.kind) {
+    case 'replay':
+      return <ReplayModal game={game} battle={m.battle} />;
+    case 'history':
+      return <HistoryModal game={game} battle={m.battle} />;
+    case 'leader':
+      return <LeaderModal game={game} factionId={m.faction} />;
+    case 'counter':
+      return <CounterModal game={game} counter={m.counter} />;
+    case 'over':
+      return <OverModal game={game} />;
+  }
+}
 
-export const MODALS: Record<string, (game: Game, modal: NonNullable<ReturnType<typeof useUi.getState>['modal']>) => ReactNode> = {
-  replay: (game, m) => (m.kind === 'replay' ? <ReplayModal game={game} battle={m.battle} /> : null),
-  over: (game) => <OverModal game={game} />,
-  help: (game) => <HelpModal game={game} />,
-  leader: (game, m) => (m.kind === 'leader' ? <LeaderModal game={game} factionId={m.faction} /> : null),
-  history: (game, m) => (m.kind === 'history' ? <HistoryModal game={game} battle={m.battle} /> : null),
-  counter: (game, m) => (m.kind === 'counter' ? <CounterModal game={game} counter={m.counter} /> : null),
-};
-
+/** The map fills the screen; troops, gold and the strength control are all that sit on it. */
 export function GameScreen({ runner }: { runner: GameRunner }) {
-  const panel = useUi((s) => s.panel);
   const modal = useUi((s) => s.modal);
-  const paused = useUi((s) => s.paused);
   const game = runner.game;
-  const panelView = panel ? PANELS[panel]?.(game) : null;
-
   return (
     <Tooltip.Provider>
       <main className="relative h-full overflow-hidden">
         <MapView runner={runner} />
-        <TopBand game={game} />
-        {panelView ?? <DetailPanel game={game} />}
-        <Toasts />
-        <HintCard />
-        <BottomBand game={game} tools={TOOLS} />
-        {paused && !modal && (
-          <div className="pointer-events-none absolute inset-x-0 top-[74px] z-10 text-center sm:top-[92px]">
-            <span className="rounded-full bg-lacquer/80 px-3 py-1 font-display text-[14px] text-gofun">Paused</span>
-          </div>
-        )}
-        {modal && MODALS[modal.kind]?.(game, modal)}
+        <HoverCard game={game} />
+        <ResourcePlaque game={game} />
+        <MenuButton />
+        <NoticeBar />
+        <HistoryCard game={game} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-2 pb-[max(12px,env(safe-area-inset-bottom))]">
+          <HintBubble game={game} />
+          <FrontChips game={game} />
+          <StrengthControl game={game} />
+        </div>
+        <Drawer game={game} />
+        <RadialMenu game={game} />
+        {modal && modalView(game, modal)}
       </main>
     </Tooltip.Provider>
   );

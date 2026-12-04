@@ -58,11 +58,23 @@ export const Icon = {
       <path d="M4 21h16" />
     </Svg>
   ),
-  Post: (p: P) => (
+  Port: (p: P) => (
     <Svg {...p}>
-      <path d="M6 22l2.5-12M18 22l-2.5-12M7.5 17h9" />
-      <path d="M7 6h10v4H7z" fill="currentColor" fillOpacity={0.15} />
-      <path d="M5 6l7-4 7 4" />
+      <path d="M3 15h18l-3 5H6z" fill="currentColor" fillOpacity={0.18} />
+      <path d="M11 3v12" />
+      <path d="M11 4l7 9h-7" fill="currentColor" fillOpacity={0.15} />
+    </Svg>
+  ),
+  Cannon: (p: P) => (
+    <Svg {...p}>
+      <path d="M3 13l14-7 2 4-14 7z" fill="currentColor" fillOpacity={0.2} />
+      <circle cx="9" cy="17" r="3.5" />
+      <path d="M19.5 5.5l1.5-1M20.5 8.5h1.5" />
+    </Svg>
+  ),
+  Menu: (p: P) => (
+    <Svg {...p}>
+      <path d="M4 7h16M4 12h16M4 17h16" strokeWidth={2.2} />
     </Svg>
   ),
   Fan: (p: P) => (

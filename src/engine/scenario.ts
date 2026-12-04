@@ -34,8 +34,8 @@ export interface FactionDef {
   leaders: string[];
   playable: boolean;
   blurb: string;
-  /** First tip shown to a player who picks this faction. */
-  openingHint?: string;
+  /** Marks a start that is much harder than the rest, shown on the title screen. */
+  hardStart?: string;
 }
 
 export interface Bonuses {
@@ -81,7 +81,7 @@ export type EffectKey =
   | 'defence'
   | 'plainsSpeed'
   | 'overextend'
-  | 'postDefence'
+  | 'fortDefence'
   | 'retreatLoss'
   | 'siege'
   | 'bombs'
@@ -121,7 +121,7 @@ export interface CounterDef {
   id: string;
   name: string;
   against: string[];
-  trigger: 'counterOverextended' | 'defendNearPostWithFirearms' | 'siegeBlockaded' | 'outlastOffensive' | 'embargo';
+  trigger: 'counterOverextended' | 'defendFortifiedWithFirearms' | 'siegeBlockaded' | 'outlastOffensive' | 'embargo';
   bonus: number;
   /** Upgrade the countering side must own for the counter to apply. */
   requiresUpgrade?: string;
@@ -171,8 +171,29 @@ export interface RelationDef {
   sources: string[];
 }
 
+/** The era's long-range weapon: a siege battery in 1560, a missile silo in a modern scenario. */
+export interface StrikeDef {
+  weapon: 'bombardment' | 'missile';
+  /** Name of the building that fires it. */
+  building: string;
+  /** Verb on the strike button, such as "Bombard" or "Launch". */
+  verb: string;
+  desc: string;
+  buildCost: number;
+  /** Gold per strike. */
+  cost: number;
+  /** Cells from the building that a strike can reach. */
+  range: number;
+  radius: number;
+  /** Troops killed per enemy cell hit, as a multiple of the enemy's troop density. */
+  power: number;
+  cooldownMonths: number;
+}
+
 export interface ScenarioCore {
   id: string;
+  /** The house the one-button start plays; it should be forgiving for a first game. */
+  defaultFaction: string;
   title: string;
   subtitle: string;
   region: string;
@@ -186,6 +207,8 @@ export interface ScenarioCore {
   /** Fronts already moving when the scenario opens. */
   openingFronts?: { attacker: string; target: string; share: number; via?: string[]; note: string }[];
   tradeGood: TradeGoodDef;
+  strike: StrikeDef;
+  buildingNames?: Partial<Record<'city' | 'factory' | 'port', string>>;
   factions: FactionDef[];
   neutral: NeutralDef;
   upgrades: UpgradeDef[];

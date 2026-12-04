@@ -2,7 +2,7 @@
 // (hyōshigi) for UI clicks, a plucked string for news, a seal thud for battle
 // results. No audio files, so nothing to license and nothing to download.
 
-export type Sound = 'click' | 'taiko' | 'pluck' | 'warn' | 'stamp' | 'bomb' | 'build';
+export type Sound = 'click' | 'taiko' | 'pluck' | 'warn' | 'stamp' | 'bomb' | 'build' | 'launch' | 'deny' | 'capture';
 
 const MUTE_KEY = 'hf-muted';
 
@@ -78,6 +78,18 @@ class Sfx {
         this.noiseBurst(now, 0.9, 300, volume * 0.8);
         this.drum(now, volume * 0.8, 45);
         break;
+      case 'launch':
+        // A war cry of drums: two quick taiko strikes and a rushing sweep.
+        this.drum(now, volume * 0.9, 80);
+        this.drum(now + 0.12, volume * 0.7, 62);
+        this.sweep(now, volume * 0.35);
+        break;
+      case 'deny':
+        this.drum(now, volume * 0.3, 140);
+        break;
+      case 'capture':
+        this.clapper(now, volume * 0.18);
+        break;
       case 'build':
         this.clapper(now, volume * 0.4);
         this.clapper(now + 0.11, volume * 0.3);
@@ -98,6 +110,24 @@ class Sfx {
     osc.start(t);
     osc.stop(t + 0.65);
     this.noiseBurst(t, 0.05, 1200, v * 0.25);
+  }
+
+  private sweep(t: number, v: number) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 2;
+    filter.frequency.setValueAtTime(400, t);
+    filter.frequency.exponentialRampToValueAtTime(2400, t + 0.35);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(v, t + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    src.connect(filter).connect(gain).connect(this.master!);
+    src.start(t, 0.1);
+    src.stop(t + 0.5);
   }
 
   private clapper(t: number, v: number) {
@@ -153,3 +183,13 @@ function readMuted(): boolean {
 }
 
 export const sfx = new Sfx();
+
+/** A short buzz on phones that support it; silent elsewhere. */
+export function haptic(ms: number) {
+  if (sfx.muted) return;
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    // Some browsers throw when vibration is blocked; feedback is optional.
+  }
+}

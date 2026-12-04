@@ -58,12 +58,12 @@ describe('terrain and defences', () => {
     expect(mountain.progress).toBeGreaterThan(plains.progress * 2);
   });
 
-  it('make posts raise the price of nearby ground', () => {
+  it('make castle towns raise the price of nearby ground', () => {
     const game = testGame();
     const a = launchAttack(game, WEST, EAST, 2000, cell(12, 2)) as Attack;
     const open = cellCost(game, a, cell(12, 2)).troops;
-    game.placeBuilding('post', cell(14, 2), EAST);
-    expect(cellCost(game, a, cell(12, 2)).troops).toBeGreaterThan(open * 1.4);
+    game.placeBuilding('city', cell(14, 2), EAST);
+    expect(cellCost(game, a, cell(12, 2)).troops).toBeGreaterThan(open * 1.3);
   });
 });
 

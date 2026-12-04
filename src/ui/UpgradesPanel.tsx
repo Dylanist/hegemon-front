@@ -14,12 +14,11 @@ const TABS: { id: UpgradeTab; label: string }[] = [
 
 export function UpgradesPanel({ game }: { game: Game }) {
   useUi((s) => s.tick);
-  const close = () => useUi.getState().openPanel(null);
-  const toast = useUi((s) => s.toast);
+  const say = useUi((s) => s.say);
   const me = game.player!;
 
   return (
-    <Sheet title="Upgrades" onClose={close} testId="upgrades-panel">
+    <Sheet title="Upgrades" testId="upgrades-panel">
       <Tabs.Root defaultValue="military">
         <Tabs.List className="mb-3 flex gap-1 rounded-full bg-lacquer/10 p-1" aria-label="Upgrade categories">
           {TABS.map((t) => (
@@ -57,7 +56,7 @@ export function UpgradesPanel({ game }: { game: Game }) {
                       disabled={!affordable}
                       onClick={() => {
                         const err = game.buyUpgrade(me.idx, u.id);
-                        if (err) toast(err, 'bad');
+                        if (err) say(err, 'bad');
                       }}
                     >
                       {cost === null ? (

@@ -20,10 +20,9 @@ export const CHRONICLE_TABS: ChronicleTab[] = [
 
 export function ChroniclePanel({ game }: { game: Game }) {
   useUi((s) => s.tick);
-  const close = () => useUi.getState().openPanel(null);
   const tabs = CHRONICLE_TABS;
   return (
-    <Sheet title="Chronicle" onClose={close} testId="chronicle">
+    <Sheet title="Chronicle" testId="chronicle">
       <Tabs.Root defaultValue={tabs[0].id}>
         {tabs.length > 1 && (
           <Tabs.List className="mb-3 flex gap-1 rounded-full bg-lacquer/10 p-1" aria-label="Chronicle sections">

@@ -54,7 +54,7 @@ export type SpyMission = 'reveal' | 'sabotage' | 'unrest';
 
 export const SPY_MISSIONS: Record<SpyMission, { name: string; cost: number; desc: string }> = {
   reveal: { name: 'Count their army', cost: 150, desc: 'Shows their exact troop numbers for six months.' },
-  sabotage: { name: 'Sabotage a front', cost: 300, desc: 'Their largest front loses a quarter of its troops; with no front open, a post is burned.' },
+  sabotage: { name: 'Sabotage a front', cost: 300, desc: 'Their largest front loses a quarter of its troops; with no front open, a battery is burned.' },
   unrest: { name: 'Stir up unrest', cost: 250, desc: 'Their troop growth falls by 40% for four months.' },
 };
 
@@ -624,8 +624,8 @@ export class Politics implements PoliticsSystem {
       front.attackerLosses += lost;
       return;
     }
-    const post = g.buildings.find((b) => b.owner === t.idx && b.kind === 'post');
-    if (post) g.destroyBuilding(post);
+    const battery = g.buildings.find((b) => b.owner === t.idx && b.kind === 'battery');
+    if (battery) g.destroyBuilding(battery);
   }
 
   private aiSpy(f: FactionState) {

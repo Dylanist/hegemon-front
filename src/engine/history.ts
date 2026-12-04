@@ -177,7 +177,7 @@ export class History implements HistorySystem {
             winner = att;
           }
           break;
-        case 'defendNearPostWithFirearms':
+        case 'defendFortifiedWithFirearms':
           if (
             c.against.includes(attStrategy) &&
             (!c.requiresUpgrade || (def.upgrades[c.requiresUpgrade] ?? 0) > 0) &&

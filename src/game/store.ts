@@ -1,37 +1,55 @@
 import { create } from 'zustand';
 
-export type Panel = 'build' | 'upgrades' | 'chronicle' | 'council' | 'spies' | null;
+export type DrawerTab = 'army' | 'diplomacy' | 'chronicle' | 'game';
 
 export type Modal =
   | { kind: 'replay'; battle: number }
   | { kind: 'history'; battle: number }
   | { kind: 'leader'; faction: string }
   | { kind: 'counter'; counter: string }
-  | { kind: 'help' }
   | { kind: 'over' }
   | null;
 
-export interface Toast {
+export interface Notice {
   id: number;
   text: string;
   tone: 'info' | 'good' | 'bad';
+  priority: number;
   action?: { label: string; run: () => void };
   at: number;
 }
 
-export interface Hint {
-  id: string;
-  title: string;
-  text: string;
+export interface Radial {
+  x: number;
+  y: number;
+  cell: number;
 }
 
-const HINTS_KEY = 'hf-hints-seen';
+export type HintId = 'attack' | 'build' | 'strike';
 
-function loadSeen(): Set<string> {
+export const STRENGTHS = [0.15, 0.3, 0.5, 1] as const;
+
+const NOTICE_MS = 4500;
+/** Nothing pops up while a new player is finding their feet. */
+export const QUIET_START_MS = 30_000;
+
+const STRENGTH_KEY = 'hf-strength';
+const HINTS_KEY = 'hf-hints';
+
+function read<T>(key: string, fallback: T): T {
   try {
-    return new Set(JSON.parse(localStorage.getItem(HINTS_KEY) ?? '[]'));
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
-    return new Set();
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private windows may refuse storage; the setting just lasts for this visit.
   }
 }
 
@@ -39,99 +57,107 @@ interface UiState {
   screen: 'title' | 'game';
   /** Bumped a few times a second so components re-read the running game. */
   tick: number;
-  selected: number;
-  selectedFront: number;
-  panel: Panel;
+  startedAt: number;
+  strength: number;
+  drawer: DrawerTab | null;
   modal: Modal;
-  /** Leader shown in the leader card when browsing a line of succession. */
   leaderPick: string | null;
-  ratio: number;
   speed: number;
   paused: boolean;
-  toasts: Toast[];
-  hint: Hint | null;
-  hintQueue: Hint[];
-  seenHints: Set<string>;
+  notice: Notice | null;
+  radial: Radial | null;
+  hint: HintId | null;
+  seenHints: HintId[];
+  historyCard: number | null;
+  chronicleBadge: boolean;
   setScreen(s: UiState['screen']): void;
   sync(): void;
-  select(cell: number): void;
-  selectFront(id: number): void;
-  clearSelection(): void;
-  openPanel(p: Panel): void;
+  setStrength(s: number): void;
+  stepStrength(dir: 1 | -1): void;
+  openDrawer(tab: DrawerTab | null): void;
   openModal(m: Modal): void;
   setLeaderPick(id: string | null): void;
-  setRatio(r: number): void;
   setSpeed(s: number): void;
   togglePause(): void;
-  toast(text: string, tone?: Toast['tone'], action?: Toast['action']): void;
-  dropToast(id: number): void;
-  showHint(h: Hint): void;
+  notify(text: string, tone?: Notice['tone'], priority?: number, action?: Notice['action']): void;
+  /** The answer to something the player just clicked: shown at once, even in the quiet start. */
+  say(text: string, tone?: Notice['tone']): void;
+  dismissNotice(): void;
+  openRadial(r: Radial | null): void;
+  showHint(id: HintId): void;
   dismissHint(): void;
   resetHints(): void;
+  setHistoryCard(id: number | null): void;
+  setChronicleBadge(on: boolean): void;
 }
 
-let toastId = 1;
+let noticeId = 1;
 
 export const useUi = create<UiState>((set, get) => ({
   screen: 'title',
   tick: 0,
-  selected: -1,
-  selectedFront: -1,
-  panel: null,
+  startedAt: 0,
+  strength: read(STRENGTH_KEY, 0.3),
+  drawer: null,
   modal: null,
   leaderPick: null,
-  ratio: 0.3,
   speed: 1,
   paused: false,
-  toasts: [],
+  notice: null,
+  radial: null,
   hint: null,
-  hintQueue: [],
-  seenHints: loadSeen(),
-  setScreen: (screen) => set({ screen, selected: -1, selectedFront: -1, panel: null, modal: null, toasts: [], paused: false }),
+  seenHints: read<HintId[]>(HINTS_KEY, []),
+  historyCard: null,
+  chronicleBadge: false,
+  setScreen: (screen) =>
+    set({ screen, startedAt: performance.now(), drawer: null, modal: null, notice: null, radial: null, hint: null, historyCard: null, paused: false, speed: 1 }),
   sync: () => {
-    const now = performance.now();
-    const toasts = get().toasts.filter((t) => now - t.at < (t.action ? 9000 : 5500));
-    set({ tick: get().tick + 1, toasts });
+    const { notice } = get();
+    const expired = notice && performance.now() - notice.at > NOTICE_MS;
+    set({ tick: get().tick + 1, ...(expired ? { notice: null } : {}) });
   },
-  select: (cell) => set({ selected: cell, selectedFront: -1, panel: get().panel === 'build' ? 'build' : null }),
-  selectFront: (id) => set({ selectedFront: id, selected: -1 }),
-  clearSelection: () => set({ selected: -1, selectedFront: -1 }),
-  openPanel: (panel) => set({ panel: get().panel === panel ? null : panel }),
-  openModal: (modal) => set({ modal, leaderPick: null }),
+  setStrength: (strength) => {
+    write(STRENGTH_KEY, strength);
+    set({ strength });
+  },
+  stepStrength: (dir) => {
+    const i = STRENGTHS.indexOf(get().strength as (typeof STRENGTHS)[number]);
+    const next = STRENGTHS[Math.max(0, Math.min(STRENGTHS.length - 1, (i < 0 ? 1 : i) + dir))];
+    get().setStrength(next);
+  },
+  openDrawer: (drawer) => set({ drawer, radial: null, ...(drawer === 'chronicle' ? { chronicleBadge: false } : {}) }),
+  openModal: (modal) => set({ modal, leaderPick: null, radial: null }),
   setLeaderPick: (leaderPick) => set({ leaderPick }),
-  setRatio: (ratio) => set({ ratio }),
   setSpeed: (speed) => set({ speed, paused: false }),
   togglePause: () => set({ paused: !get().paused }),
-  toast: (text, tone = 'info', action) => {
-    const t: Toast = { id: toastId++, text, tone, action, at: performance.now() };
-    set({ toasts: [...get().toasts.slice(-3), t] });
+  notify: (text, tone = 'info', priority = 1, action) => {
+    const now = performance.now();
+    if (now - get().startedAt < QUIET_START_MS) return;
+    const current = get().notice;
+    // One notice at a time: a new one only replaces a less urgent or older one.
+    if (current && current.priority > priority && now - current.at < NOTICE_MS) return;
+    set({ notice: { id: noticeId++, text, tone, priority, action, at: now } });
   },
-  dropToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
-  showHint: (h) => {
-    const { seenHints, hint, hintQueue } = get();
-    if (seenHints.has(h.id) || hint?.id === h.id || hintQueue.some((q) => q.id === h.id)) return;
-    if (hint) set({ hintQueue: [...hintQueue, h] });
-    else set({ hint: h });
+  say: (text, tone = 'info') => set({ notice: { id: noticeId++, text, tone, priority: 5, at: performance.now() } }),
+  dismissNotice: () => set({ notice: null }),
+  openRadial: (radial) => set({ radial }),
+  showHint: (id) => {
+    const { seenHints, hint } = get();
+    if (seenHints.includes(id) || hint === id) return;
+    if (id !== 'attack' && performance.now() - get().startedAt < QUIET_START_MS) return;
+    set({ hint: id });
   },
   dismissHint: () => {
-    const { hint, hintQueue, seenHints } = get();
-    if (hint) {
-      seenHints.add(hint.id);
-      try {
-        localStorage.setItem(HINTS_KEY, JSON.stringify([...seenHints]));
-      } catch {
-        // Hints will simply show again next visit.
-      }
-    }
-    const resume = hint?.id.startsWith('start-') ? { paused: false } : {};
-    set({ hint: hintQueue[0] ?? null, hintQueue: hintQueue.slice(1), ...resume });
+    const { hint, seenHints } = get();
+    if (!hint) return;
+    const next = [...seenHints, hint];
+    write(HINTS_KEY, next);
+    set({ hint: null, seenHints: next });
   },
   resetHints: () => {
-    try {
-      localStorage.removeItem(HINTS_KEY);
-    } catch {
-      // Nothing stored to clear.
-    }
-    set({ seenHints: new Set() });
+    write(HINTS_KEY, []);
+    set({ seenHints: [] });
   },
+  setHistoryCard: (historyCard) => set({ historyCard }),
+  setChronicleBadge: (chronicleBadge) => set({ chronicleBadge }),
 }));

@@ -1,62 +1,7 @@
 import type { Game } from '../engine/game';
 import { quitToTitle } from '../game/runner';
-import { useUi } from '../game/store';
 import { Dialog } from './Dialog';
-import { Icon } from './Icons';
 import { Seal } from './Seal';
-
-export function Toasts() {
-  const toasts = useUi((s) => s.toasts);
-  const drop = useUi((s) => s.dropToast);
-  return (
-    <div className="pointer-events-none absolute inset-x-0 top-[70px] z-30 flex flex-col items-center gap-1.5 px-3 sm:top-[84px]" aria-live="polite">
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          className={`rise pointer-events-auto flex max-w-[560px] items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-[13px] leading-snug shadow-lg ${
-            t.tone === 'bad' ? 'bg-cinnabar text-gofun' : t.tone === 'good' ? 'bg-malachite text-gofun' : 'bg-lacquer text-gofun'
-          }`}
-        >
-          <span className="flex-1">{t.text}</span>
-          {t.action ? (
-            <button
-              className="shrink-0 rounded-full bg-gofun px-3 py-1 text-[12px] font-bold text-lacquer"
-              onClick={() => {
-                t.action!.run();
-                drop(t.id);
-              }}
-            >
-              {t.action.label}
-            </button>
-          ) : (
-            <button className="grid size-7 shrink-0 place-items-center rounded-full opacity-70 hover:opacity-100" onClick={() => drop(t.id)} aria-label="Dismiss">
-              <Icon.Close size={12} />
-            </button>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function HintCard() {
-  const hint = useUi((s) => s.hint);
-  const dismiss = useUi((s) => s.dismissHint);
-  if (!hint) return null;
-  return (
-    <div
-      className="rise pointer-events-auto absolute left-2 z-30 w-[min(360px,calc(100vw-16px))] rounded-2xl bg-lacquer p-4 text-gofun shadow-xl sm:left-4 bottom-[178px] sm:bottom-[120px]"
-      role="status"
-      data-testid="hint"
-    >
-      <h3 className="font-display text-[17px] font-bold">{hint.title}</h3>
-      <p className="mt-1 text-[14px] leading-snug opacity-90">{hint.text}</p>
-      <button className="mt-3 rounded-full bg-leaf-pale px-4 py-1.5 text-[13px] font-bold text-lacquer" onClick={dismiss}>
-        Got it
-      </button>
-    </div>
-  );
-}
 
 export function OverModal({ game }: { game: Game }) {
   const over = game.over;
@@ -91,42 +36,6 @@ export function OverModal({ game }: { game: Game }) {
       <button className="mt-5 w-full rounded-full bg-lacquer py-2.5 font-display text-[17px] font-bold text-gofun" onClick={quitToTitle}>
         Choose another lord
       </button>
-    </Dialog>
-  );
-}
-
-export function HelpModal({ game }: { game: Game }) {
-  const close = () => useUi.getState().openModal(null);
-  const resetHints = useUi((s) => s.resetHints);
-  return (
-    <Dialog open onClose={close} title="How to play" testId="help">
-      <div className="flex flex-col gap-3 text-[14px] leading-relaxed">
-        <p>
-          <b>Attack.</b> Tap land next to yours and press the red button. The slider sets how much of your army goes. The side with more troops at the border wins
-          ground; forests, rivers and mountains favour the defender, and so do posts.
-        </p>
-        <p>
-          <b>Overextension.</b> New ground is held by part of the front until it settles (stippled cells). When most of a front is holding ground, its banner turns red: it
-          is overextended, and anyone who strikes that ground pays far less.
-        </p>
-        <p>
-          <b>Withdraw.</b> Tap your banner and withdraw to bring most of the troops home. You give up every cell that has not settled.
-        </p>
-        <p>
-          <b>Grow.</b> Troops grow faster when you are below your cap. Cities raise the cap, markets earn gold, and coast makes {game.sc.core.tradeGood.name.toLowerCase()}. Without{' '}
-          {game.sc.core.tradeGood.name.toLowerCase()} your troops grow about a third more slowly.
-        </p>
-        <p>
-          <b>Win.</b> Hold {Math.round(game.sc.core.victoryShare * 100)}% of the land, or hold the most when the scenario ends in {game.sc.core.end.slice(0, 4)}.
-        </p>
-        <p className="text-[13px] text-lacquer-soft">Keys: Space pauses, 1–3 set speed, A attacks the selected region, Esc closes panels.</p>
-        <button className="self-start rounded-full px-3 py-1 text-[13px] font-medium ring-1 ring-lacquer/40" onClick={resetHints}>
-          Show first-time tips again
-        </button>
-        <button className="self-start rounded-full px-3 py-1 text-[13px] font-medium ring-1 ring-lacquer/40" onClick={quitToTitle}>
-          Leave this game
-        </button>
-      </div>
     </Dialog>
   );
 }

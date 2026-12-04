@@ -1,12 +1,10 @@
-import { sfx } from '../audio/sfx';
-import type { BattleRecord } from '../engine/battles';
-import { formatDate } from '../engine/calendar';
-import type { History } from '../engine/history';
+import { haptic, sfx } from '../audio/sfx';
 import { Game, type GameEvent } from '../engine/game';
+import type { History } from '../engine/history';
 import { createSystems } from '../engine/systems';
 import { MapRenderer, formatTroops } from '../render/MapRenderer';
 import { loadScenario } from '../scenarios';
-import { useUi } from './store';
+import { QUIET_START_MS, useUi } from './store';
 
 export interface StartOptions {
   scenario: string;
@@ -16,6 +14,8 @@ export interface StartOptions {
 }
 
 const TICK_MS = 100;
+const GAIN = '#1d6b3a';
+const LOSS = '#b3361f';
 
 export class GameRunner {
   readonly game: Game;
@@ -24,26 +24,56 @@ export class GameRunner {
   private acc = 0;
   private last = 0;
   private lastSync = 0;
+  private lastTally = 0;
+  private lastCells = 0;
+  private readonly taken = new Map<number, number>();
+  private readonly warned = new Map<number, number>();
+  /** Historical battles the player fought, waiting for a quiet moment to be told. */
+  private pendingHistory: number[] = [];
 
   constructor(readonly options: StartOptions) {
-    const scenario = loadScenario(options.scenario);
-    this.game = new Game({
-      scenario,
-      player: options.faction,
-      seed: options.seed ?? Math.floor(Math.random() * 1e9),
-      difficulty: options.difficulty,
-    });
-    createSystems(this.game);
+    this.game = createSystems(
+      new Game({
+        scenario: loadScenario(options.scenario),
+        player: options.faction,
+        seed: options.seed ?? Math.floor(Math.random() * 1e9),
+        difficulty: options.difficulty,
+      }),
+    );
+    this.lastCells = this.game.player?.cells ?? 0;
   }
 
   attach(canvas: HTMLCanvasElement) {
     this.renderer = new MapRenderer(canvas, this.game);
     this.resize();
-    const player = this.game.player;
-    if (player && player.capital >= 0) this.renderer.focusCell(player.capital, Math.max(2.4, this.renderer.view.scale * 2));
-    this.introHints();
+    this.focusHome();
+    useUi.getState().showHint('attack');
     this.last = 0;
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  /** Frame your land with a ring of neighbours around it, big enough to tap. */
+  focusHome() {
+    const r = this.renderer;
+    const g = this.game;
+    const me = g.player;
+    if (!r || !me || me.capital < 0) return;
+    let x0 = g.w, y0 = g.h, x1 = 0, y1 = 0;
+    for (let i = 0; i < g.n; i++) {
+      if (g.owner[i] !== me.idx) continue;
+      const x = i % g.w;
+      const y = (i / g.w) | 0;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    const span = Math.max(12, x1 - x0 + 1, y1 - y0 + 1);
+    const availW = r.width - r.insets.left - r.insets.right;
+    const availH = r.height - r.insets.top - r.insets.bottom;
+    const fit = r.view.scale;
+    const scale = Math.max(fit * 1.5, Math.min(14, (Math.min(availW, availH) * 0.45) / span));
+    r.focusCell(Math.round((y0 + y1) / 2) * g.w + Math.round((x0 + x1) / 2), scale);
   }
 
   detach() {
@@ -52,11 +82,10 @@ export class GameRunner {
   }
 
   resize() {
-    if (!this.renderer) return;
     const r = this.renderer;
+    if (!r) return;
     r.resize();
-    const narrow = r.width < 760;
-    r.insets = narrow ? { top: 64, bottom: 150, left: 8, right: 8 } : { top: 84, bottom: 112, left: 16, right: 16 };
+    r.insets = r.width < 640 ? { top: 70, bottom: 130, left: 8, right: 8 } : { top: 70, bottom: 100, left: 16, right: 16 };
     r.fitTo();
   }
 
@@ -65,8 +94,7 @@ export class GameRunner {
     const ui = useUi.getState();
     const dt = this.last ? Math.min(250, now - this.last) : 0;
     this.last = now;
-    const halted = ui.paused || ui.modal !== null || this.game.over !== null;
-    if (!halted) {
+    if (!ui.paused && ui.modal === null && this.game.over === null) {
       this.acc += dt * ui.speed;
       let steps = 0;
       while (this.acc >= TICK_MS && steps < 40) {
@@ -78,15 +106,37 @@ export class GameRunner {
     }
     const events = this.game.drainEvents();
     if (events.length) this.handle(events, now);
+    this.feedback(now);
     if (this.renderer) {
-      this.renderer.selected = ui.selected;
+      this.renderer.showAttackable = ui.hint === 'attack';
       this.renderer.render(now);
     }
     if (now - this.lastSync > 200) {
       this.lastSync = now;
       ui.sync();
+      this.offerHistory();
+      this.maybeHintBuild();
     }
   };
+
+  /** Ticks while you gain ground, and rising numbers over every front you are in. */
+  private feedback(now: number) {
+    const me = this.game.player;
+    if (!me) return;
+    if (me.cells > this.lastCells) sfx.play('capture');
+    this.lastCells = me.cells;
+    if (now - this.lastTally < 1000 || !this.renderer) return;
+    this.lastTally = now;
+    for (const a of this.game.attacks) {
+      if (a.attacker !== me.idx && a.target !== me.idx) continue;
+      const before = this.taken.get(a.id) ?? 0;
+      const gained = a.taken - before;
+      this.taken.set(a.id, a.taken);
+      if (gained <= 0) continue;
+      const mine = a.attacker === me.idx;
+      this.renderer.floatAt(this.renderer.frontAnchor(a), `${mine ? '+' : '−'}${gained}`, mine ? GAIN : LOSS);
+    }
+  }
 
   private name(idx: number): string {
     return idx === 0 ? this.game.sc.core.neutral.name : this.game.faction(idx).def.name;
@@ -94,119 +144,104 @@ export class GameRunner {
 
   focusFront(id: number) {
     const a = this.game.attackById.get(id);
-    if (!a || !this.renderer) return;
-    this.renderer.focusCell(a.fresh[a.fresh.length - 1] ?? a.focus);
-    useUi.getState().selectFront(id);
+    if (a && this.renderer) this.renderer.focusCell(a.fresh[a.fresh.length - 1] ?? a.focus);
+  }
+
+  private fighting(): boolean {
+    const me = this.game.player?.idx;
+    return this.game.attacks.some((a) => a.state === 'advancing' && (a.attacker === me || a.target === me));
+  }
+
+  private offerHistory() {
+    const ui = useUi.getState();
+    if (ui.historyCard !== null || !this.pendingHistory.length || this.fighting()) return;
+    ui.setHistoryCard(this.pendingHistory.shift()!);
+  }
+
+  private maybeHintBuild() {
+    const ui = useUi.getState();
+    const me = this.game.player;
+    if (!me || !me.alive || ui.seenHints.includes('build') || ui.hint || ui.modal) return;
+    if (performance.now() - ui.startedAt < QUIET_START_MS) return;
+    if (me.gold >= this.game.buildCost(me.idx, 'factory')) ui.showHint('build');
   }
 
   private handle(events: GameEvent[], now: number) {
     const ui = useUi.getState();
-    const me = this.game.player?.idx ?? -1;
+    const g = this.game;
+    const me = g.player?.idx ?? -1;
     for (const e of events) {
       const faction = e.faction as number;
       switch (e.type) {
-        case 'attack':
-          if (faction === me) {
-            sfx.play('taiko');
-            ui.showHint({
-              id: 'front-opened',
-              title: 'Your front is moving',
-              text: 'Each cell costs troops. New ground is held by a garrison until it settles (the stippled cells). If most of a front is tied up holding ground, it is overextended and easy to throw back.',
-            });
-          } else if (e.target === me) {
-            sfx.play('warn');
-            ui.toast(`${this.name(faction)} has opened a front against you.`, 'bad', {
-              label: 'Show',
-              run: () => this.focusFront(e.attack as number),
-            });
-            ui.showHint({
-              id: 'under-attack',
-              title: 'Hold or strike back',
-              text: 'Watch the enemy banner. When it turns red and dashed, that front is overextended: attack the stippled ground it just took and every cell costs far less.',
-            });
-          }
+        case 'attack': {
+          if (e.target !== me) break;
+          const last = this.warned.get(faction) ?? -Infinity;
+          if (now - last < 40_000) break;
+          this.warned.set(faction, now);
+          sfx.play('warn');
+          ui.notify(`The ${this.name(faction)} are attacking you`, 'bad', 2, { label: 'Show', run: () => this.focusFront(e.attack as number) });
           break;
+        }
         case 'counterBonus':
-          if (faction === me) {
-            sfx.play('pluck');
-            ui.showHint({
-              id: 'counter-bonus',
-              title: 'Counter-attack',
-              text: 'Their front is overextended, so your troops pay much less for each cell of its fresh ground, and every cell you retake kills part of its garrison.',
-            });
-          } else if (e.target === me) {
-            ui.toast(`${this.name(faction)} is hitting your overextended front. Withdrawing saves most of its troops.`, 'bad', {
-              label: 'Show',
-              run: () => {
-                const mine = this.game.attacks.find((a) => a.attacker === me && a.target === faction);
-                if (mine) this.focusFront(mine.id);
-              },
-            });
-          }
+          if (faction === me) this.renderer?.floatAt(e.cell as number, 'Counter-attack!', GAIN);
           break;
-        case 'withdraw':
-          if (faction === me) {
-            sfx.play('click');
-            ui.toast(`Withdrawing: ${formatTroops(e.saved as number)} troops march home; ${e.cellsGiven} unsettled cells given up.`);
-          }
+        case 'counterStrategy': {
+          const c = g.sc.history.counters.find((x) => x.id === e.counter);
+          if (!c || faction !== me) break;
+          sfx.play('pluck');
+          this.renderer?.floatAt(e.cell as number, c.name, GAIN);
+          ui.notify(`${c.name}: it worked in history too`, 'good', 2, { label: 'Why', run: () => ui.openModal({ kind: 'counter', counter: c.id }) });
           break;
+        }
         case 'routed':
           if (faction === me) {
             sfx.play('warn');
-            ui.toast(`Your front broke and fled: ${formatTroops(e.lost as number)} troops lost, ${e.cellsGiven} cells given back.`, 'bad');
+            ui.notify(`Your front broke and fled: ${formatTroops(e.lost as number)} lost`, 'bad', 3);
           } else if (e.target === me) {
             sfx.play('stamp');
-            ui.toast(`The ${this.name(faction)} front broke and fled, leaving ${formatTroops(e.lost as number)} dead.`, 'good');
-            ui.showHint({
-              id: 'rout',
-              title: 'A rout',
-              text: 'Striking an overextended front where it is thin can break it outright. The broken army loses a large part of its men and every cell it had not settled.',
-            });
+            haptic(30);
+            ui.notify(`The ${this.name(faction)} front broke and fled`, 'good', 3);
           }
           break;
-        case 'frontHolding':
-          if (faction === me && e.reason === 'spent') ui.toast('A front has spent its strength and is holding its gains.');
+        case 'frontEnded': {
+          const record = g.battles.find((b) => b.id === e.battle);
+          if (record?.historical && (record.attacker === me || record.target === me)) this.pendingHistory.push(record.id);
           break;
-        case 'frontEnded':
-          this.onFrontEnded(e, me);
-          break;
+        }
         case 'eliminated':
-          if (faction === me) ui.toast('Your house has fallen.', 'bad');
-          else ui.toast(`The ${this.name(faction)} have been destroyed.`, e.by === me ? 'good' : 'info');
-          sfx.play('stamp');
+          if (faction === me) {
+            sfx.play('warn');
+            if (ui.hint) ui.dismissHint();
+          } else if (e.by === me) {
+            sfx.play('stamp');
+            ui.notify(`The ${this.name(faction)} are destroyed`, 'good', 3);
+          }
           break;
-        case 'built':
-        case 'upgraded':
-          if (faction === me) sfx.play('build');
+        case 'buildingCaptured':
+          if (e.to === me) this.renderer?.floatAt(e.cell as number, `Took a ${g.buildingName(e.kind as never).toLowerCase()}`, GAIN);
+          else if (e.from === me) ui.notify(`You lost a ${g.buildingName(e.kind as never).toLowerCase()}`, 'bad', 1);
           break;
-        case 'bombard':
-          this.renderer?.effects.push({ cell: e.cell as number, start: now, kind: 'bomb' });
-          if (faction === me || e.target === me) sfx.play('bomb');
-          if (e.target === me) ui.toast(`${this.name(faction)} bombed your lines.`, 'bad');
+        case 'strike':
+          this.renderer?.effects.push({ cell: e.cell as number, from: e.from as number, start: now, weapon: g.sc.core.strike.weapon, radius: g.sc.core.strike.radius });
+          if (faction === me) {
+            sfx.play('bomb');
+            this.renderer?.floatAt(e.cell as number, `−${formatTroops(e.killed as number)}`, LOSS);
+          } else if (e.target === me) {
+            sfx.play('bomb');
+            ui.notify(`The ${this.name(faction)} are bombarding you`, 'bad', 2);
+          }
           break;
         case 'gameOver':
           sfx.play('stamp');
           ui.openModal({ kind: 'over' });
           break;
         case 'succession':
-          this.onSuccession(e, me);
+          if (faction === me) this.onOwnSuccession(e);
+          ui.setChronicleBadge(true);
           break;
-        case 'historyEvent': {
-          const def = this.game.sc.history.events.find((x) => x.id === e.event);
-          if (def) ui.toast(`In history, ${formatDate(def.date)}: ${def.title}.`, 'info', { label: 'Timeline', run: () => ui.openPanel('chronicle') });
-          break;
-        }
-        case 'historicalBattle': {
-          const record = this.game.battles.find((b) => b.id === e.battle);
-          if (record && record.attacker !== me && record.target !== me)
-            ui.toast(`${record.name} has been fought again.`, 'info', {
-              label: 'Compare',
-              run: () => ui.openModal({ kind: 'history', battle: record.id }),
-            });
-          break;
-        }
-        case 'counterStrategy':
-          this.onCounter(e, me);
+        case 'historyEvent':
+        case 'historicalBattle':
+          ui.setChronicleBadge(true);
           break;
         default:
           this.onPolitics(e, me);
@@ -214,26 +249,30 @@ export class GameRunner {
     }
   }
 
+  private onOwnSuccession(e: GameEvent) {
+    const ui = useUi.getState();
+    const h = this.game.history as History | null;
+    const f = this.game.faction(e.faction as number);
+    const from = h?.leaderById(e.from as string)?.name ?? 'Your lord';
+    const heir = e.to ? (h?.leaderById(e.to as string)?.name ?? 'an heir') : 'the elders';
+    sfx.play('warn');
+    ui.notify(`${from} has died. ${heir} leads you now`, 'bad', 3, { label: 'Who', run: () => ui.openModal({ kind: 'leader', faction: f.def.id }) });
+  }
+
   private onPolitics(e: GameEvent, me: number) {
     const ui = useUi.getState();
     const f = typeof e.faction === 'number' && e.faction > 0 ? this.name(e.faction) : '';
-    const council = { label: 'Council', run: () => ui.openPanel('council') };
+    const diplomacy = { label: 'Open', run: () => ui.openDrawer('diplomacy') };
     switch (e.type) {
       case 'proposal':
         sfx.play('pluck');
-        ui.toast(e.reason as string, 'info', council);
-        ui.showHint({
-          id: 'proposal',
-          title: 'An offer',
-          text: 'Other houses send offers when it suits them. Accept or decline them in the Council; offers lapse after six months.',
-        });
+        ui.notify(`The ${f} send an offer`, 'info', 2, diplomacy);
         break;
       case 'tradeRequest':
-        ui.toast(e.reason as string, 'info', council);
+        ui.notify(`The ${f} want to buy salt`, 'info', 1, diplomacy);
         break;
       case 'allyRequest':
-        sfx.play('warn');
-        ui.toast(`The ${this.name(e.enemy as number)} attack your ally the ${this.name(e.ally as number)}. Strike them to keep your word.`, 'info', {
+        ui.notify(`Your ally the ${this.name(e.ally as number)} is attacked`, 'info', 2, {
           label: 'Show',
           run: () => {
             const front = this.game.attacks.find((a) => a.attacker === e.enemy && a.target === e.ally);
@@ -241,160 +280,40 @@ export class GameRunner {
           },
         });
         break;
-      case 'helpHonoured':
-        if (e.faction === me) ui.toast(`The ${this.name(e.ally as number)} will remember that you came to their aid.`, 'good');
-        break;
       case 'allyJoined':
-        if (e.enemy === me) ui.toast(`The ${f} join their ally the ${this.name(e.ally as number)} against you.`, 'bad');
-        else if (e.ally === me) ui.toast(`Your ally the ${f} march to your defence.`, 'good');
+        if (e.enemy === me) ui.notify(`The ${f} join the war against you`, 'bad', 2);
+        else if (e.ally === me) ui.notify(`Your ally the ${f} march to help`, 'good', 1);
         break;
       case 'betrayal':
-        sfx.play('warn');
-        if (e.victim === me) ui.toast(`The ${f} have broken their alliance with you.`, 'bad', council);
-        else ui.toast(`The ${f} have betrayed the ${this.name(e.victim as number)}.`, 'info');
-        ui.showHint({
-          id: 'betrayal',
-          title: 'Betrayal',
-          text: 'Some lords keep their word; others break it when an ally grows weak. Leader cards say how each one fights. Breaking your own word costs trust.',
-        });
+        if (e.victim === me) {
+          sfx.play('warn');
+          ui.notify(`The ${f} have betrayed you`, 'bad', 3, diplomacy);
+        }
         break;
       case 'treatyBroken':
-        if (e.victim === me) ui.toast(`The ${f} have broken their agreement with you.`, 'bad');
-        break;
-      case 'treatyExpired':
-        if (e.a === me || e.b === me) ui.toast(`An agreement with the ${this.name((e.a === me ? e.b : e.a) as number)} has run out.`, 'info', council);
+        if (e.victim === me) ui.notify(`The ${f} broke their word`, 'bad', 2);
         break;
       case 'coalition':
-        if (e.against === me) {
-          sfx.play('warn');
-          ui.toast(`The ${this.name(e.a as number)} and the ${this.name(e.b as number)} have allied against you.`, 'bad');
-        }
+        if (e.against === me) ui.notify(`The ${this.name(e.a as number)} and ${this.name(e.b as number)} unite against you`, 'bad', 2);
         break;
       case 'embargo':
-        if (e.target === me) ui.toast(`The ${f} have cut off your salt.`, 'bad');
-        else if (e.faction !== me) ui.toast(`The ${f} cut off salt to the ${this.name(e.target as number)}.`, 'info');
+        if (e.target === me) ui.notify(`The ${f} cut off your salt`, 'bad', 1, diplomacy);
         break;
       case 'raid':
-        if (e.seller === me || e.buyer === me) ui.toast(`The ${f} raided your trade and took ${e.loot} gold.`, 'bad');
-        else if (e.faction === me) {
-          sfx.play('taiko');
-          ui.toast(`Your raiders took ${e.loot} gold. The route is cut for six months.`, 'good');
-        }
+        if (e.seller === me || e.buyer === me) ui.notify(`The ${f} raided your trade`, 'bad', 1);
+        else if (e.faction === me) ui.notify(`Your raiders took ${e.loot} gold`, 'good', 1);
         break;
       case 'tradeBlocked':
-        if (e.seller === me || e.buyer === me) ui.toast(`The ${this.name(e.by as number)} are blockading one of your trade routes.`, 'bad', council);
+        if (e.seller === me || e.buyer === me) ui.notify('A trade route is blockaded', 'bad', 1, diplomacy);
         break;
       case 'spy':
-        if (e.faction === me) {
-          const target = this.name(e.target as number);
-          if (e.ok) {
-            sfx.play('pluck');
-            ui.toast(`Your agents succeeded against the ${target}.`, 'good');
-          } else ui.toast(e.caught ? `Your agent was caught by the ${target}.` : `Your agents failed against the ${target}.`, 'bad');
-        } else if (e.target === me && e.caught) ui.toast(`You caught a ${f} spy.`, 'good');
-        else if (e.target === me && e.ok && e.mission !== 'reveal') ui.toast(`${f} agents have been at work in your lands.`, 'bad');
+        if (e.faction === me) ui.notify(e.ok ? 'Your agents succeeded' : e.caught ? 'Your agent was caught' : 'Your agents failed', e.ok ? 'good' : 'bad', 1);
+        else if (e.target === me && e.caught) ui.notify(`You caught a ${f} spy`, 'good', 1);
+        break;
+      case 'helpHonoured':
+        if (e.faction === me) ui.notify(`The ${this.name(e.ally as number)} will remember your help`, 'good', 1);
         break;
     }
-  }
-
-  private onSuccession(e: GameEvent, me: number) {
-    const ui = useUi.getState();
-    const history = this.game.history as History | null;
-    if (!history) return;
-    const f = this.game.faction(e.faction as number);
-    const from = history.leaderById(e.from as string)?.name ?? 'The lord';
-    const heir = e.to ? (history.leaderById(e.to as string)?.name ?? 'an heir') : `the ${f.def.name} elders`;
-    const how = e.cause === 'date' ? 'has died' : e.cause === 'battle' ? 'has fallen in battle' : 'has died as his lands fell';
-    const card = { label: 'Leader', run: () => ui.openModal({ kind: 'leader', faction: f.def.id }) };
-    if (f.idx === me) {
-      sfx.play('warn');
-      ui.toast(`${from} ${how}. ${heir} now leads your house.`, 'bad', card);
-      ui.showHint({
-        id: 'succession',
-        title: 'Your lord has died',
-        text: 'Leaders die when they did in history, or in battle. Your land and armies carry on under the heir, but a new reign brings some losses and a few months of slower growth.',
-      });
-    } else {
-      sfx.play('pluck');
-      ui.toast(`${from} of the ${f.def.name} ${how}. ${heir} succeeds.`, 'info', card);
-    }
-  }
-
-  private onCounter(e: GameEvent, me: number) {
-    const ui = useUi.getState();
-    const c = this.game.sc.history.counters.find((x) => x.id === e.counter);
-    if (!c) return;
-    const why = { label: 'Why it works', run: () => ui.openModal({ kind: 'counter', counter: c.id }) };
-    if (e.faction === me) {
-      sfx.play('pluck');
-      ui.toast(`${c.name}: ${c.explanation}`, 'good', why);
-      ui.showHint({
-        id: 'counter',
-        title: 'A historical counter',
-        text: 'Fighting a leader the way history beat them earns a bonus. Each leader card lists how they were beaten.',
-      });
-    } else if (e.against === me) {
-      ui.toast(`The ${this.name(e.faction as number)} turn "${c.name.toLowerCase()}" against you.`, 'bad', why);
-    }
-  }
-
-  private onFrontEnded(e: GameEvent, me: number) {
-    const ui = useUi.getState();
-    const record = this.game.battles.find((b) => b.id === e.battle);
-    if (!record || (record.attacker !== me && record.target !== me)) return;
-    sfx.play('stamp');
-    const action = record.historical
-      ? { label: 'What really happened', run: () => ui.openModal({ kind: 'history', battle: record.id }) }
-      : { label: 'Replay', run: () => ui.openModal({ kind: 'replay', battle: record.id }) };
-    ui.toast(battleSummary(this.game, record, me), outcomeTone(record, me), action);
-    ui.showHint({
-      id: 'replay',
-      title: 'Battles are recorded',
-      text: 'Major battles can be replayed from the toast or from the Chronicle. Replays are rebuilt exactly from the recorded moves.',
-    });
-  }
-
-  private introHints() {
-    const ui = useUi.getState();
-    const player = this.game.player;
-    if (!player) return;
-    const opening = player.def.openingHint;
-    ui.showHint({
-      id: `start-${player.def.id}`,
-      title: `You lead the ${player.def.name}`,
-      text:
-        opening ??
-        'Tap land next to yours, then press Attack. The side with more troops at the border wins ground; hills, rivers and mountains favour the defender.',
-    });
-    if (useUi.getState().hint?.id.startsWith('start-')) useUi.setState({ paused: true });
-    ui.showHint({
-      id: 'controls',
-      title: 'Moving around',
-      text: 'Drag to pan, scroll or pinch to zoom. Space pauses. The slider at the bottom sets how many of your troops each attack sends.',
-    });
-  }
-}
-
-export function outcomeTone(record: BattleRecord, me: number): 'good' | 'bad' | 'info' {
-  const won = record.outcome === 'won';
-  if (record.attacker === me) return won ? 'good' : record.outcome === 'stalemate' ? 'info' : 'bad';
-  return won ? 'bad' : 'good';
-}
-
-export function battleSummary(game: Game, record: BattleRecord, me: number): string {
-  const enemy = record.attacker === me ? record.target : record.attacker;
-  const enemyName = enemy === 0 ? 'local lords' : `the ${game.faction(enemy).def.name}`;
-  switch (record.outcome) {
-    case 'won':
-      return record.attacker === me
-        ? `${record.name}: you took ${record.taken} cells from ${enemyName}.`
-        : `${record.name}: ${enemyName} took ${record.taken} cells from you.`;
-    case 'repulsed':
-      return record.attacker === me ? `${record.name}: your front was destroyed.` : `${record.name}: you broke the front of ${enemyName}.`;
-    case 'withdrawn':
-      return record.attacker === me ? `${record.name}: you withdrew in good order.` : `${record.name}: ${enemyName} pulled back.`;
-    default:
-      return `${record.name}: neither side gained much.`;
   }
 }
 

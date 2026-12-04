@@ -1,5 +1,6 @@
 {
   "id": "sengoku-1560",
+  "defaultFaction": "takeda",
   "title": "The Warring States",
   "subtitle": "Central Japan, summer 1560",
   "region": "Honshu, Shikoku and the Kantō",
@@ -33,7 +34,7 @@
       "id": "oda",
       "name": "Oda",
       "kanji": "織田",
-      "color": "#d24b1f",
+      "color": "#ee7733",
       "provinces": [
         "owari"
       ],
@@ -58,13 +59,13 @@
       ],
       "playable": true,
       "blurb": "One province, few men, and the largest army in the east marching through your land.",
-      "openingHint": "Imagawa Yoshimoto is already marching through Owari with an army several times yours. Do not meet it head on. Wait until its banner turns red and dashed, then strike the stippled ground it has just taken."
+      "hardStart": "Hard start: the Imagawa march on you in the first days."
     },
     {
       "id": "imagawa",
       "name": "Imagawa",
       "kanji": "今川",
-      "color": "#6e4a9e",
+      "color": "#aa4499",
       "provinces": [
         "suruga",
         "totomi"
@@ -90,14 +91,13 @@
         "imagawa-ujizane"
       ],
       "playable": true,
-      "blurb": "The great house of the Tōkaidō, already on the march west.",
-      "openingHint": "Your army is already in Owari. Push hard, but watch your banner: if it turns red and dashed the front is overextended, and the Oda will strike it. Withdraw or reinforce before that happens."
+      "blurb": "The great house of the Tōkaidō, already on the march west."
     },
     {
       "id": "matsudaira",
       "name": "Matsudaira",
       "kanji": "松平",
-      "color": "#3d8b3d",
+      "color": "#117733",
       "provinces": [
         "mikawa"
       ],
@@ -123,7 +123,7 @@
       "id": "takeda",
       "name": "Takeda",
       "kanji": "武田",
-      "color": "#a61e2e",
+      "color": "#cc3311",
       "provinces": [
         "kai",
         "shinano"
@@ -154,7 +154,7 @@
       "id": "uesugi",
       "name": "Uesugi",
       "kanji": "上杉",
-      "color": "#2a4fa0",
+      "color": "#0077bb",
       "provinces": [
         "echigo"
       ],
@@ -184,7 +184,7 @@
       "id": "hojo",
       "name": "Hōjō",
       "kanji": "北条",
-      "color": "#16868a",
+      "color": "#009988",
       "provinces": [
         "sagami",
         "izu",
@@ -216,7 +216,7 @@
       "id": "saito",
       "name": "Saitō",
       "kanji": "斎藤",
-      "color": "#8c9a1a",
+      "color": "#999933",
       "provinces": [
         "mino"
       ],
@@ -243,7 +243,7 @@
       "id": "asakura",
       "name": "Asakura",
       "kanji": "朝倉",
-      "color": "#7a4a2a",
+      "color": "#882255",
       "provinces": [
         "echizen"
       ],
@@ -272,7 +272,7 @@
       "id": "miyoshi",
       "name": "Miyoshi",
       "kanji": "三好",
-      "color": "#c2407a",
+      "color": "#ee3377",
       "provinces": [
         "yamashiro",
         "settsu",
@@ -305,7 +305,7 @@
       "id": "mori",
       "name": "Mōri",
       "kanji": "毛利",
-      "color": "#3a3a40",
+      "color": "#332288",
       "provinces": [
         "aki",
         "suo",
@@ -338,7 +338,7 @@
       "id": "amago",
       "name": "Amago",
       "kanji": "尼子",
-      "color": "#557a2e",
+      "color": "#44aa99",
       "provinces": [
         "izumo",
         "hoki",
@@ -499,8 +499,8 @@
     {
       "id": "palisades",
       "tab": "fronts",
-      "name": "Palisades",
-      "desc": "Posts defend 25% harder per level.",
+      "name": "Fieldworks",
+      "desc": "Castle towns and the ground around them defend 25% harder per level.",
       "history": "At Nagashino in 1575 the Oda and Tokugawa stood behind horse fences while matchlocks broke the Takeda charges.",
       "costs": [
         400,
@@ -508,7 +508,7 @@
         1800
       ],
       "effects": {
-        "postDefence": 0.25
+        "fortDefence": 0.25
       }
     },
     {
@@ -529,7 +529,7 @@
       "id": "siegecraft",
       "tab": "technology",
       "name": "Siegecraft",
-      "desc": "Cuts the bonus enemy posts and castle towns get by 25% per level.",
+      "desc": "Cuts the defence bonus of enemy castle towns by 25% per level.",
       "history": "At Odawara in 1590 the besiegers starved the castle and dug a tunnel with miners from Kai.",
       "costs": [
         500,
@@ -541,17 +541,16 @@
       }
     },
     {
-      "id": "firebombs",
+      "id": "heavyshot",
       "tab": "technology",
-      "name": "Fire bombs",
-      "desc": "Unlocks bombing enemy ground near your lines. Each level hits 40% harder.",
+      "name": "Heavier shot",
+      "desc": "Strikes kill 40% more troops per level.",
       "costs": [
         700,
         1400,
         2600
       ],
       "effects": {
-        "bombs": 1,
         "bombDamage": 0.4
       }
     },
@@ -559,7 +558,7 @@
       "id": "powder",
       "tab": "technology",
       "name": "Powder stores",
-      "desc": "Bombers re-arm 25% faster per level.",
+      "desc": "Strike buildings reload 25% faster per level.",
       "costs": [
         400,
         900,
@@ -599,10 +598,30 @@
       "title": "Battle of Anegawa",
       "url": "https://en.wikipedia.org/wiki/Battle_of_Anegawa"
     },
-    "wp-motonari": { "title": "Mōri Motonari", "url": "https://en.wikipedia.org/wiki/M%C5%8Dri_Motonari" },
+    "wp-motonari": {
+      "title": "Mōri Motonari",
+      "url": "https://en.wikipedia.org/wiki/M%C5%8Dri_Motonari"
+    },
     "wp-nagashino": {
       "title": "Battle of Nagashino",
       "url": "https://en.wikipedia.org/wiki/Battle_of_Nagashino"
     }
+  },
+  "buildingNames": {
+    "city": "Castle town",
+    "factory": "Market",
+    "port": "Port"
+  },
+  "strike": {
+    "weapon": "bombardment",
+    "building": "Siege battery",
+    "verb": "Bombard",
+    "desc": "Guns and fire arrows that kill troops and wreck defences in an area of enemy land near the battery.",
+    "buildCost": 800,
+    "cost": 250,
+    "range": 24,
+    "radius": 4,
+    "power": 1.6,
+    "cooldownMonths": 4
   }
 }

@@ -10,8 +10,7 @@ import { Seal } from './Seal';
 
 export function SpiesPanel({ game }: { game: Game }) {
   useUi((s) => s.tick);
-  const close = () => useUi.getState().openPanel(null);
-  const toast = useUi((s) => s.toast);
+  const say = useUi((s) => s.say);
   const p = politicsOf(game);
   const me = game.player!;
   const rank = (idx: number) => (p?.atWar(me.idx, idx) ? 2 : 0) + (game.adjacency.has(me.idx * 256 + idx) ? 1 : 0) - (p?.isAllied(me.idx, idx) ? 4 : 0);
@@ -21,7 +20,7 @@ export function SpiesPanel({ game }: { game: Game }) {
   const t = game.faction(target);
   const chance = p.spyChance(me.idx, target);
   return (
-    <Sheet title="Spies" onClose={close} testId="spies">
+    <Sheet title="Spies" testId="spies">
       <p className="mb-3 text-[13px] leading-snug text-lacquer-soft">
         Agents cost gold and may be caught. A caught spy costs you trust and angers their target.
       </p>
@@ -58,7 +57,7 @@ export function SpiesPanel({ game }: { game: Game }) {
                 disabled={me.gold < def.cost}
                 onClick={() => {
                   const r = p.spy(me.idx, target, m);
-                  if (typeof r === 'string') toast(r, 'bad');
+                  if (typeof r === 'string') say(r, 'bad');
                 }}
               >
                 <Icon.Gold size={13} />

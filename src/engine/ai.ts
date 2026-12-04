@@ -43,7 +43,7 @@ export const STRATEGIES: Record<string, StrategyParams> = {
     weakWeight: 1,
     counter: 0.4,
     withdraw: 0.3,
-    build: { city: 1, market: 1, post: 0.6 },
+    build: { city: 1.3, factory: 1, port: 0.3, battery: 0.24 },
     tabs: ['military', 'fronts', 'technology'],
     bombs: 0.1,
     prefersStrong: false,
@@ -60,18 +60,18 @@ const preset = (p: Partial<StrategyParams>): StrategyParams => ({ ...STRATEGIES.
 
 // Signature strategies. Each follows how the leader cards describe the lord.
 Object.assign(STRATEGIES, {
-  decisive_strike: preset({ attackAt: 0.45, commit: 0.5, maxFronts: 2, weakWeight: 1.3, counter: 0.95, withdraw: 0.5, build: { city: 1, market: 1.4, post: 0.4 }, tabs: ['military', 'technology', 'fronts'], treachery: 0.3 }),
-  grand_march: preset({ attackAt: 0.4, commit: 0.55, grandMarch: true, counter: 0.2, withdraw: 0.03, build: { city: 1, market: 1.2, post: 0.3 }, diplomacy: 0.4 }),
-  cautious: preset({ attackAt: 0.7, commit: 0.3, maxFronts: 1, counter: 0.35, withdraw: 0.6, build: { city: 1, market: 1, post: 1.4 }, tabs: ['fronts', 'military', 'technology'], caution: 0.7, diplomacy: 0.7 }),
-  loyal_ally: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, counter: 0.6, withdraw: 0.4, treachery: 0.05, diplomacy: 0.9, build: { city: 1, market: 1, post: 1 } }),
-  methodical: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, counter: 0.6, withdraw: 0.6, likesHighGround: true, caution: 0.85, build: { city: 1, market: 0.8, post: 1.2 }, tabs: ['military', 'fronts', 'technology'], treachery: 0.6 }),
-  cavalry_charge: preset({ attackAt: 0.35, commit: 0.6, maxFronts: 3, counter: 0.4, withdraw: 0.08, build: { city: 1, market: 1, post: 0.3 } }),
+  decisive_strike: preset({ attackAt: 0.45, commit: 0.5, maxFronts: 2, weakWeight: 1.3, counter: 0.95, withdraw: 0.5, build: { city: 1.2, factory: 1.4, port: 0.3, battery: 0.16 }, tabs: ['military', 'technology', 'fronts'], treachery: 0.3 }),
+  grand_march: preset({ attackAt: 0.4, commit: 0.55, grandMarch: true, counter: 0.2, withdraw: 0.03, build: { city: 1.15, factory: 1.2, port: 0.3, battery: 0.12 }, diplomacy: 0.4 }),
+  cautious: preset({ attackAt: 0.7, commit: 0.3, maxFronts: 1, counter: 0.35, withdraw: 0.6, build: { city: 1.7, factory: 1, port: 0.3, battery: 0.56 }, tabs: ['fronts', 'military', 'technology'], caution: 0.7, diplomacy: 0.7 }),
+  loyal_ally: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, counter: 0.6, withdraw: 0.4, treachery: 0.05, diplomacy: 0.9, build: { city: 1.5, factory: 1, port: 0.3, battery: 0.4 } }),
+  methodical: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, counter: 0.6, withdraw: 0.6, likesHighGround: true, caution: 0.85, build: { city: 1.6, factory: 0.8, port: 0.3, battery: 0.48 }, tabs: ['military', 'fronts', 'technology'], treachery: 0.6 }),
+  cavalry_charge: preset({ attackAt: 0.35, commit: 0.6, maxFronts: 3, counter: 0.4, withdraw: 0.08, build: { city: 1.15, factory: 1, port: 0.3, battery: 0.12 } }),
   righteous_campaign: preset({ attackAt: 0.5, commit: 0.55, maxFronts: 2, prefersStrong: true, counter: 0.7, withdraw: 0.3, treachery: 0, diplomacy: 0.6 }),
-  fortress: preset({ attackAt: 0.6, commit: 0.35, maxFronts: 2, counter: 0.85, withdraw: 0.5, build: { city: 1, market: 1, post: 2 }, tabs: ['fronts', 'military', 'technology'], caution: 0.8, treachery: 0.3 }),
+  fortress: preset({ attackAt: 0.6, commit: 0.35, maxFronts: 2, counter: 0.85, withdraw: 0.5, build: { city: 2, factory: 1, port: 0.3, battery: 0.8 }, tabs: ['fronts', 'military', 'technology'], caution: 0.8, treachery: 0.3 }),
   schemer: preset({ attackAt: 0.5, commit: 0.4, maxFronts: 2, neutralWeight: 1.2, counter: 0.9, withdraw: 0.5, spy: 0.4, treachery: 0.5, diplomacy: 0.7 }),
-  capital_power: preset({ attackAt: 0.55, commit: 0.4, maxFronts: 2, build: { city: 1, market: 2, post: 0.6 }, tabs: ['technology', 'military', 'fronts'], diplomacy: 0.7 }),
-  defensive: preset({ attackAt: 0.6, commit: 0.35, maxFronts: 1, counter: 0.7, withdraw: 0.5, build: { city: 1, market: 1, post: 1.6 }, tabs: ['fronts', 'military', 'technology'] }),
-  diplomat: preset({ attackAt: 0.75, commit: 0.3, maxFronts: 1, counter: 0.4, withdraw: 0.6, build: { city: 1, market: 1.6, post: 1 }, diplomacy: 0.95, treachery: 0.2 }),
+  capital_power: preset({ attackAt: 0.55, commit: 0.4, maxFronts: 2, build: { city: 1.3, factory: 2, port: 0.3, battery: 0.24 }, tabs: ['technology', 'military', 'fronts'], diplomacy: 0.7 }),
+  defensive: preset({ attackAt: 0.6, commit: 0.35, maxFronts: 1, counter: 0.7, withdraw: 0.5, build: { city: 1.8, factory: 1, port: 0.3, battery: 0.64 }, tabs: ['fronts', 'military', 'technology'] }),
+  diplomat: preset({ attackAt: 0.75, commit: 0.3, maxFronts: 1, counter: 0.4, withdraw: 0.6, build: { city: 1.5, factory: 1.6, port: 0.3, battery: 0.4 }, diplomacy: 0.95, treachery: 0.2 }),
 });
 
 export function strategyParams(id: string): StrategyParams {
@@ -174,7 +174,7 @@ export class AiBrain {
     const kinds = (Object.keys(p.build) as BuildingKind[]).filter((k) => p.build[k] > 0);
     const totalWeight = kinds.reduce((s, k) => s + p.build[k], 0);
     let roll = g.rng.next() * totalWeight;
-    let kind: BuildingKind = 'market';
+    let kind: BuildingKind = 'factory';
     for (const k of kinds) {
       roll -= p.build[k];
       if (roll <= 0) {
@@ -182,10 +182,11 @@ export class AiBrain {
         break;
       }
     }
-    if (kind === 'city' && f.troops < g.troopCap(f) * 0.6) kind = 'market';
+    if (kind === 'city' && f.troops < g.troopCap(f) * 0.6) kind = 'factory';
+    if (kind === 'port' && (f.coastCells === 0 || g.count(this.idx, 'port') >= 2)) kind = 'factory';
     if (g.count(this.idx, 'city') === 0) kind = 'city';
     if (f.gold < g.buildCost(this.idx, kind) + reserve) return;
-    const cell = kind === 'post' ? this.postSite() : this.townSite();
+    const cell = kind === 'battery' ? this.batterySite() : kind === 'port' ? this.portSite() : this.townSite();
     if (cell >= 0) g.build(this.idx, kind, cell);
   }
 
@@ -209,10 +210,16 @@ export class AiBrain {
 
   private townSite(): number {
     const g = this.game;
-    return this.randomOwnCell(300, (c) => g.canBuild(this.idx, 'market', c) === null && !g.isOwnCellNearBorder(c, this.idx, 4));
+    return this.randomOwnCell(300, (c) => g.canBuild(this.idx, 'factory', c) === null && !g.isOwnCellNearBorder(c, this.idx, 4));
   }
 
-  private postSite(): number {
+  private portSite(): number {
+    const g = this.game;
+    return this.randomOwnCell(400, (c) => g.canBuild(this.idx, 'port', c) === null);
+  }
+
+  /** Batteries go near the border with the strongest neighbour. */
+  private batterySite(): number {
     const g = this.game;
     let worst = -1;
     let worstTroops = -1;
@@ -234,7 +241,7 @@ export class AiBrain {
       const y = y0 + g.rng.int(9) - 4;
       if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
       const c = y * g.w + x;
-      if (g.canBuild(this.idx, 'post', c) === null) return c;
+      if (g.canBuild(this.idx, 'battery', c) === null) return c;
     }
     return -1;
   }
@@ -251,7 +258,7 @@ export class AiBrain {
     if (!target) return;
     const share = p.grandMarch ? Math.max(p.commit, 0.55) : p.commit;
     g.attack(this.idx, target.focus, f.troops * share);
-    if (p.bombs > 0 && target.owner !== NEUTRAL && g.rng.chance(p.bombs)) g.bombard(this.idx, target.focus);
+    if (p.bombs > 0 && target.owner !== NEUTRAL && g.rng.chance(p.bombs)) g.strike(this.idx, target.focus);
   }
 
   private chooseTarget(p: StrategyParams): { owner: number; focus: number } | null {

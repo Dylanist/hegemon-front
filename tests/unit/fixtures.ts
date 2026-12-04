@@ -45,6 +45,7 @@ export function testMap(): MapFile {
 export function testCore(overrides: Partial<ScenarioCore> = {}): ScenarioCore {
   return {
     id: 'test',
+    defaultFaction: 'west',
     title: 'Test',
     subtitle: 'Test',
     region: 'Test',
@@ -55,6 +56,7 @@ export function testCore(overrides: Partial<ScenarioCore> = {}): ScenarioCore {
     estimatesNote: '',
     victoryShare: 0.99,
     tradeGood: { id: 'salt', name: 'Salt', note: '', production: 0.06, consumption: 0.25 },
+    strike: { weapon: 'bombardment', building: 'Battery', verb: 'Bombard', desc: '', buildCost: 800, cost: 250, range: 24, radius: 4, power: 1.6, cooldownMonths: 4 },
     factions: [
       {
         id: 'west',

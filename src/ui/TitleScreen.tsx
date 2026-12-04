@@ -18,7 +18,8 @@ export function TitleScreen() {
   const scenario = loadScenario(SCENARIO);
   const preview = useMemo(() => createSystems(new Game({ scenario, player: null, seed: 1 })), [scenario]);
   const factions = scenario.core.factions.filter((f) => f.playable);
-  const [choice, setChoice] = useState(factions[0].id);
+  const [choice, setChoice] = useState(scenario.core.defaultFaction);
+  const [open, setOpen] = useState(false);
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]['id']>('normal');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<MapRenderer | null>(null);
@@ -30,7 +31,7 @@ export function TitleScreen() {
     let raf = 0;
     const fit = () => {
       r.resize();
-      r.insets = { top: 16, bottom: 16, left: 16, right: 16 };
+      r.insets = window.innerWidth < 640 ? { top: 8, bottom: 300, left: 8, right: 8 } : { top: 24, bottom: 24, left: 460, right: 24 };
       r.fitTo();
     };
     fit();
@@ -55,79 +56,88 @@ export function TitleScreen() {
   const chosen = factions.find((f) => f.id === choice)!;
   const leaderName = (id: string) => preview.history?.leaderName?.(preview.factionById(id)!) ?? null;
 
+  const begin = () => {
+    sfx.unlock();
+    sfx.play('taiko');
+    startGame({ scenario: SCENARIO, faction: chosen.id, difficulty });
+  };
+
   return (
-    <main className="flex h-full flex-col bg-azurite md:flex-row">
-      <section className="relative h-[34dvh] shrink-0 md:order-2 md:h-full md:flex-1">
-        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-label="Map of central Japan in 1560" />
-      </section>
+    <main className="relative h-full overflow-hidden bg-azurite">
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-label="Map of central Japan in 1560" />
 
-      <section className="leaf scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto md:w-[440px] md:flex-none md:shadow-[8px_0_30px_rgb(20_14_8/0.4)]">
-        <div className="px-6 pb-3 pt-6 md:px-8 md:pt-10">
-          <h1 className="font-display text-[44px] font-extrabold leading-[0.95] md:text-[56px]">Hegemon Front</h1>
-          <p className="mt-3 max-w-[34ch] font-display text-[17px] leading-snug">{scenario.core.subtitle}. Every rival is a real lord of that summer, fighting the way they really fought.</p>
+      <section className="leaf rise absolute inset-x-2 bottom-2 flex max-h-[calc(100dvh-16px)] flex-col rounded-[24px] shadow-[0_10px_40px_rgb(20_14_8/0.45)] ring-1 ring-leaf-deep/50 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[420px]">
+        <div className="px-5 pb-2 pt-5 sm:px-7 sm:pt-6">
+          <h1 className="font-display text-[40px] font-extrabold leading-[0.95] sm:text-[52px]">Hegemon Front</h1>
+          <p className="mt-2 max-w-[36ch] text-[16px] leading-snug">{scenario.core.subtitle}. Take land from real rival lords until the realm is yours.</p>
         </div>
 
-        <h2 className="px-6 pt-2 font-display text-[19px] font-bold md:px-8">Choose your house</h2>
-        <ul className="flex flex-col gap-1.5 px-4 py-2 md:px-6" role="radiogroup" aria-label="Choose your house">
-          {factions.map((f) => {
-            const active = f.id === choice;
-            const leader = leaderName(f.id);
-            return (
-              <li key={f.id}>
+        {open && (
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto border-t border-leaf-deep/30 px-3 py-2 sm:px-5" data-testid="house-list">
+            <ul className="flex flex-col gap-1" role="radiogroup" aria-label="Choose your house">
+              {factions.map((f) => {
+                const active = f.id === choice;
+                const leader = leaderName(f.id);
+                return (
+                  <li key={f.id}>
+                    <button
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        sfx.unlock();
+                        sfx.play('click');
+                        setChoice(f.id);
+                      }}
+                      className={`flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-1.5 text-left transition-colors ${active ? 'bg-lacquer text-gofun' : 'hover:bg-lacquer/10'}`}
+                      data-testid={`pick-${f.id}`}
+                    >
+                      <Seal text={f.kanji} color={f.color} size={34} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-display text-[16px] font-bold leading-tight">
+                          {f.name}
+                          {leader && <span className={`ml-2 text-[13px] font-medium ${active ? 'text-gofun/75' : 'text-lacquer-soft'}`}>{leader}</span>}
+                        </span>
+                        <span className={`block text-[13px] leading-snug ${active ? 'text-gofun/85' : 'text-lacquer-soft'}`}>{f.blurb}</span>
+                        {f.hardStart && <span className={`mt-0.5 block text-[12px] font-bold ${active ? 'text-[#ffb4a0]' : 'text-cinnabar'}`}>{f.hardStart}</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-2 flex items-center gap-2 px-2 pb-1" role="radiogroup" aria-label="Difficulty">
+              <span className="mr-1 text-[13px] text-lacquer-soft">Rivals</span>
+              {DIFFICULTIES.map((d) => (
                 <button
+                  key={d.id}
                   role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    sfx.unlock();
-                    sfx.play('click');
-                    setChoice(f.id);
-                  }}
-                  className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors ${active ? 'bg-lacquer text-gofun' : 'hover:bg-lacquer/10'}`}
-                  data-testid={`pick-${f.id}`}
+                  aria-checked={difficulty === d.id}
+                  onClick={() => setDifficulty(d.id)}
+                  className={`min-h-10 rounded-full px-3 text-[13px] font-bold ${difficulty === d.id ? 'bg-lacquer text-gofun' : 'ring-1 ring-lacquer/30'}`}
                 >
-                  <Seal text={f.kanji} color={f.color} size={38} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-display text-[17px] font-bold leading-tight">
-                      {f.name}
-                      {leader && <span className={`ml-2 text-[13px] font-medium ${active ? 'text-gofun/75' : 'text-lacquer-soft'}`}>{leader}</span>}
-                    </span>
-                    <span className={`block text-[13px] leading-snug ${active ? 'text-gofun/85' : 'text-lacquer-soft'}`}>{f.blurb}</span>
-                  </span>
+                  {d.label}
                 </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="leaf sticky bottom-0 mt-auto border-t border-leaf-deep/30 px-6 pb-5 pt-4 shadow-[0_-8px_20px_rgb(60_40_10/0.12)] md:px-8">
-          <div className="mb-3 flex items-center gap-2" role="radiogroup" aria-label="Difficulty">
-            <span className="mr-1 text-[13px] text-lacquer-soft">Rivals</span>
-            {DIFFICULTIES.map((d) => (
-              <button
-                key={d.id}
-                role="radio"
-                aria-checked={difficulty === d.id}
-                onClick={() => setDifficulty(d.id)}
-                className={`rounded-full px-3 py-1 text-[13px] font-bold ${difficulty === d.id ? 'bg-lacquer text-gofun' : 'ring-1 ring-lacquer/30'}`}
-              >
-                {d.label}
-              </button>
-            ))}
+              ))}
+            </div>
           </div>
+        )}
+
+        <div className="flex flex-col gap-2 border-t border-leaf-deep/30 px-5 pb-5 pt-4 sm:px-7">
           <button
-            className="w-full rounded-full bg-cinnabar py-3 font-display text-[19px] font-bold text-gofun shadow-lg active:scale-[0.99]"
-            onClick={() => {
-              sfx.unlock();
-              sfx.play('taiko');
-              startGame({ scenario: SCENARIO, faction: chosen.id, difficulty });
-            }}
+            className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-cinnabar font-display text-[21px] font-bold text-gofun shadow-lg active:scale-[0.99]"
+            onClick={begin}
             data-testid="start"
+            autoFocus
           >
-            Begin as the {chosen.name}
+            <Seal text={chosen.kanji} color={chosen.color} size={30} />
+            Play as the {chosen.name}
           </button>
-          <p className="mt-3 text-[11px] leading-snug text-lacquer-soft">Map from Natural Earth and Mapzen terrain tiles. Historical figures carry their sources in the game.</p>
+          <button className="min-h-10 text-[14px] font-bold text-lacquer-soft underline-offset-4 hover:underline" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="choose-house">
+            {open ? 'Done' : 'Choose another house'}
+          </button>
         </div>
       </section>
+      <p className="absolute right-3 top-2 hidden text-[11px] text-gofun/70 sm:block">Map: Natural Earth, Mapzen terrain. Sources are cited in the game.</p>
     </main>
   );
 }

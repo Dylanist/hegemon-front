@@ -19,7 +19,7 @@ export const TERRAIN_RGB: Record<number, RGB> = {
   [Terrain.OffMap]: [176, 166, 136],
 };
 
-const OWNER_ALPHA = 0.6;
+const OWNER_ALPHA = 0.74;
 const FLASH_TICKS = 8;
 
 export interface View {
@@ -37,8 +37,18 @@ export interface Marker {
 
 export interface Effect {
   cell: number;
+  from: number;
   start: number;
-  kind: 'bomb';
+  weapon: 'bombardment' | 'missile';
+  radius: number;
+}
+
+interface Floater {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  start: number;
 }
 
 export class MapRenderer {
@@ -48,6 +58,7 @@ export class MapRenderer {
   private readonly image: ImageData;
   private readonly base: Uint8ClampedArray;
   private readonly factionRgb: RGB[];
+  private readonly playerIdx: number;
   private seaOffset = '';
   private dpr = 1;
   private cssW = 0;
@@ -61,6 +72,11 @@ export class MapRenderer {
   hover = -1;
   markers: Marker[] = [];
   effects: Effect[] = [];
+  private floaters: Floater[] = [];
+  /** While true, the land you can attack pulses: the first-time attack hint. */
+  showAttackable = false;
+  private attackRing: number[] = [];
+  private ringFrame = 0;
   insets = { top: 80, bottom: 110, left: 12, right: 12 };
 
   constructor(
@@ -74,6 +90,7 @@ export class MapRenderer {
     this.offCtx = this.off.getContext('2d')!;
     this.image = this.offCtx.createImageData(game.w, game.h);
     this.factionRgb = game.factions.map((f) => hexToRgb(f.def.color));
+    this.playerIdx = game.player?.idx ?? -1;
     this.base = this.computeBase();
     this.makeSeaPattern();
     this.paintAll();
@@ -136,8 +153,8 @@ export class MapRenderer {
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
-    // Pixel art gains little from very dense screens; phones get a lighter canvas.
-    this.dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
+    // Pixel art gains little past 1.5x density, and a 2x canvas costs nearly twice the fill.
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.cssW = rect.width;
     this.cssH = rect.height;
     this.canvas.width = Math.round(rect.width * this.dpr);
@@ -254,10 +271,14 @@ export class MapRenderer {
       r = r * (1 - OWNER_ALPHA) + fr * OWNER_ALPHA;
       gg = gg * (1 - OWNER_ALPHA) + fg * OWNER_ALPHA;
       b = b * (1 - OWNER_ALPHA) + fb * OWNER_ALPHA;
-      if (ownerEdge) {
-        r = fr * 0.5;
-        gg = fg * 0.5;
-        b = fb * 0.5;
+      if (ownerEdge && owner === this.playerIdx) {
+        r = 250;
+        gg = 244;
+        b = 226;
+      } else if (ownerEdge) {
+        r = fr * 0.45;
+        gg = fg * 0.45;
+        b = fb * 0.45;
       } else if (provinceEdge) {
         r *= 0.88;
         gg *= 0.88;
@@ -277,10 +298,16 @@ export class MapRenderer {
         b += (215 - b) * k * 0.7;
         this.flashing.push(i);
       }
-    } else if (provinceEdge) {
-      r *= 0.82;
-      gg *= 0.8;
-      b *= 0.76;
+    } else {
+      const grey = (r + gg + b) / 3;
+      r = r * 0.55 + grey * 0.45;
+      gg = gg * 0.55 + grey * 0.45;
+      b = b * 0.55 + grey * 0.45;
+      if (provinceEdge) {
+        r *= 0.82;
+        gg *= 0.8;
+        b *= 0.76;
+      }
     }
     if (coast && !ownerEdge) {
       r *= 0.8;
@@ -332,11 +359,14 @@ export class MapRenderer {
       this.drawProvinceOutline(this.hover, 'rgba(43,30,23,0.35)');
     if (this.selected >= 0) this.drawProvinceOutline(this.selected, 'rgba(43,30,23,0.9)');
     this.drawRoutes(now);
+    this.drawFrontLines(now);
+    if (this.showAttackable) this.drawAttackable(now);
     this.drawFactionLabels();
     if (view.scale >= 3.2) this.drawProvinceLabels();
     this.drawBuildings();
     this.drawFronts(now);
     this.drawEffects(now);
+    this.drawFloaters(now);
     if (this.selected >= 0) this.drawReticle(this.selected);
   }
 
@@ -481,7 +511,7 @@ export class MapRenderer {
     }
   }
 
-  private frontAnchor(a: Attack): number {
+  frontAnchor(a: Attack): number {
     const g = this.game;
     let sx = 0;
     let sy = 0;
@@ -540,20 +570,150 @@ export class MapRenderer {
 
   private drawEffects(now: number) {
     const { ctx } = this;
-    this.effects = this.effects.filter((e) => now - e.start < 900);
+    this.effects = this.effects.filter((e) => now - e.start < 1600);
     for (const e of this.effects) {
-      const t = (now - e.start) / 900;
+      const t = (now - e.start) / 1600;
       const [x, y] = this.cellToScreen(e.cell);
-      const r = (4 + t * 6) * this.view.scale;
-      ctx.strokeStyle = `rgba(179, 54, 31, ${1 - t})`;
-      ctx.lineWidth = 3 * (1 - t) + 1;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = `rgba(43, 30, 23, ${0.35 * (1 - t)})`;
-      ctx.beginPath();
-      ctx.arc(x, y - t * 14, r * 0.6, 0, Math.PI * 2);
-      ctx.fill();
+      const radius = e.radius * this.view.scale;
+      if (e.weapon === 'missile' && e.from >= 0) {
+        // Arc from the silo, then a single large blast.
+        const [fx, fy] = this.cellToScreen(e.from);
+        const p = Math.min(1, t * 2.2);
+        const cx = (fx + x) / 2;
+        const cy = Math.min(fy, y) - Math.hypot(x - fx, y - fy) * 0.4;
+        ctx.strokeStyle = `rgba(43, 30, 23, ${0.7 * (1 - t)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k <= 20 * p; k++) {
+          const u = k / 20;
+          const px = (1 - u) * (1 - u) * fx + 2 * (1 - u) * u * cx + u * u * x;
+          const py = (1 - u) * (1 - u) * fy + 2 * (1 - u) * u * cy + u * u * y;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        if (p >= 1) this.blast(x, y, radius * 1.2, (t - 0.45) / 0.55);
+      } else {
+        // A barrage: staggered impacts scattered over the target area.
+        for (let k = 0; k < 7; k++) {
+          const delay = k * 0.09;
+          const local = (t - delay) / 0.5;
+          if (local < 0 || local > 1) continue;
+          const angle = k * 2.4 + e.cell;
+          const dist = radius * 0.6 * ((k * 37) % 10) / 10;
+          this.blast(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, radius * 0.45, local);
+        }
+      }
+    }
+  }
+
+  private blast(x: number, y: number, r: number, t: number) {
+    if (t < 0 || t > 1) return;
+    const { ctx } = this;
+    ctx.fillStyle = `rgba(255, 196, 92, ${0.85 * (1 - t)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(2, r * (0.3 + t * 0.7)), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(179, 54, 31, ${1 - t})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(3, r * (0.5 + t)), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(43, 30, 23, ${0.3 * (1 - t)})`;
+    ctx.beginPath();
+    ctx.arc(x, y - t * 16, r * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /** Floating numbers that rise and fade where something happened. */
+  floatAt(cell: number, text: string, color = '#2b1e17') {
+    this.floaters.push({ x: (cell % this.game.w) + 0.5, y: ((cell / this.game.w) | 0) + 0.5, text, color, start: performance.now() });
+    if (this.floaters.length > 12) this.floaters.shift();
+  }
+
+  floatAtScreen(sx: number, sy: number, text: string, color = '#2b1e17') {
+    this.floaters.push({ x: (sx - this.view.ox) / this.view.scale, y: (sy - this.view.oy) / this.view.scale, text, color, start: performance.now() });
+  }
+
+  private drawFloaters(now: number) {
+    const { ctx, view } = this;
+    this.floaters = this.floaters.filter((f) => now - f.start < 1400);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for (const f of this.floaters) {
+      const t = (now - f.start) / 1400;
+      const x = f.x * view.scale + view.ox;
+      const y = f.y * view.scale + view.oy - 10 - t * 34;
+      ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      ctx.font = '800 16px "Zen Kaku Gothic New", sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(250, 244, 226, 0.95)';
+      ctx.strokeText(f.text, x, y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Fronts the player is part of shimmer along the line of contact. */
+  private drawFrontLines(now: number) {
+    const g = this.game;
+    const { ctx, view } = this;
+    const me = this.playerIdx;
+    const s = view.scale;
+    const size = Math.max(1.5, s * 0.6);
+    const pulse = 0.45 + 0.35 * Math.sin(now / 140);
+    for (const a of g.attacks) {
+      if (a.state !== 'advancing' || (a.attacker !== me && a.target !== me)) continue;
+      ctx.fillStyle = a.attacker === me ? `rgba(250, 244, 226, ${pulse})` : `rgba(179, 54, 31, ${pulse})`;
+      let k = 0;
+      for (const c of a.frontier) {
+        if (k++ > 600) break;
+        ctx.fillRect((c % g.w) * s + view.ox + (s - size) / 2, ((c / g.w) | 0) * s + view.oy + (s - size) / 2, size, size);
+      }
+    }
+  }
+
+  /** The ring of land the player can attack right now, pulsing gently. */
+  private drawAttackable(now: number) {
+    const g = this.game;
+    const me = this.playerIdx;
+    if (me < 0) return;
+    if (this.ringFrame-- <= 0) {
+      this.ringFrame = 20;
+      this.attackRing = [];
+      const touches = (i: number, who: number) => {
+        const x = i % g.w;
+        return (x > 0 && g.owner[i - 1] === who) || (x < g.w - 1 && g.owner[i + 1] === who) || (i >= g.w && g.owner[i - g.w] === who) || (i + g.w < g.n && g.owner[i + g.w] === who);
+      };
+      // Allies and houses under treaty cannot be attacked, so they do not glow.
+      const open = new Map<number, boolean>();
+      const attackable = (o: number) => {
+        if (o === me || o === NONE) return false;
+        let ok = open.get(o);
+        if (ok === undefined) open.set(o, (ok = !g.politics?.attackBlocked(me, o)));
+        return ok;
+      };
+      const first = new Set<number>();
+      for (let i = 0; i < g.n; i++) if (attackable(g.owner[i]) && touches(i, me)) first.add(i);
+      for (const i of first) {
+        this.attackRing.push(i);
+        for (const j of [i - 1, i + 1, i - g.w, i + g.w]) if (j >= 0 && j < g.n && attackable(g.owner[j]) && !first.has(j)) this.attackRing.push(j);
+      }
+    }
+    const { ctx, view } = this;
+    const s = view.scale;
+    // A light and dark checker shimmering in opposite phase: it shows on rivals
+    // of any colour and on the pale unclaimed land alike.
+    const pulse = 0.5 + 0.5 * Math.sin(now / 200);
+    const light = `rgba(255, 248, 225, ${0.3 + 0.6 * pulse})`;
+    const dark = `rgba(43, 30, 23, ${0.25 + 0.5 * (1 - pulse)})`;
+    for (const c of this.attackRing) {
+      const x = c % g.w;
+      const y = (c / g.w) | 0;
+      ctx.fillStyle = (x + y) % 2 ? light : dark;
+      ctx.fillRect(x * s + view.ox, y * s + view.oy, s, s);
     }
   }
 
@@ -614,7 +774,7 @@ export function drawBuildingGlyph(ctx: CanvasRenderingContext2D, kind: string, x
   ctx.lineWidth = Math.max(1, s / 12);
   ctx.strokeStyle = '#2b1e17';
   if (s < 8) {
-    ctx.fillStyle = kind === 'post' ? '#2b1e17' : color;
+    ctx.fillStyle = kind === 'battery' ? '#2b1e17' : color;
     ctx.beginPath();
     ctx.arc(0, 0, s / 2, 0, Math.PI * 2);
     ctx.fill();
@@ -650,7 +810,7 @@ export function drawBuildingGlyph(ctx: CanvasRenderingContext2D, kind: string, x
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else if (kind === 'market') {
+  } else if (kind === 'factory') {
     // Koban-style coin with a square hole.
     ctx.fillStyle = '#e6d29a';
     ctx.beginPath();
@@ -660,26 +820,37 @@ export function drawBuildingGlyph(ctx: CanvasRenderingContext2D, kind: string, x
     ctx.fillStyle = color;
     ctx.fillRect(-1.3 * u, -1.3 * u, 2.6 * u, 2.6 * u);
     ctx.strokeRect(-1.3 * u, -1.3 * u, 2.6 * u, 2.6 * u);
-  } else {
-    // Watch post: a timber yagura on legs.
-    ctx.beginPath();
-    ctx.moveTo(-3 * u, 5 * u);
-    ctx.lineTo(-1.8 * u, -1 * u);
-    ctx.moveTo(3 * u, 5 * u);
-    ctx.lineTo(1.8 * u, -1 * u);
-    ctx.moveTo(-2.4 * u, 2 * u);
-    ctx.lineTo(2.4 * u, 2 * u);
-    ctx.stroke();
+  } else if (kind === 'port') {
+    // A moored boat with a sail.
     ctx.fillStyle = color;
-    ctx.fillRect(-2.6 * u, -3.5 * u, 5.2 * u, 2.6 * u);
-    ctx.strokeRect(-2.6 * u, -3.5 * u, 5.2 * u, 2.6 * u);
     ctx.beginPath();
-    ctx.moveTo(-3.6 * u, -3.5 * u);
-    ctx.lineTo(0, -5.6 * u);
-    ctx.lineTo(3.6 * u, -3.5 * u);
+    ctx.moveTo(-4.5 * u, 2 * u);
+    ctx.lineTo(4.5 * u, 2 * u);
+    ctx.lineTo(3 * u, 4.5 * u);
+    ctx.lineTo(-3 * u, 4.5 * u);
     ctx.closePath();
-    ctx.fillStyle = '#2b1e17';
     ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f3eedf';
+    ctx.beginPath();
+    ctx.moveTo(-0.2 * u, -5 * u);
+    ctx.lineTo(3.2 * u, 1 * u);
+    ctx.lineTo(-0.2 * u, 1 * u);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // A gun on a wheeled carriage.
+    ctx.fillStyle = '#2b1e17';
+    ctx.save();
+    ctx.rotate(-0.45);
+    ctx.fillRect(-4.5 * u, -1.4 * u, 8 * u, 2.8 * u);
+    ctx.restore();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(-0.5 * u, 3 * u, 2.2 * u, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
 }

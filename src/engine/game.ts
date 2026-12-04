@@ -10,24 +10,25 @@ export const TICK_RATE = 10;
 export const NEUTRAL = 0;
 export const NONE = 255;
 
-export type BuildingKind = 'city' | 'market' | 'post';
+export type BuildingKind = 'city' | 'factory' | 'port' | 'battery';
 
-export const BUILDINGS: Record<BuildingKind, { name: string; cost: number; spacing: number; desc: string }> = {
-  city: { name: 'City', cost: 900, spacing: 4, desc: 'Raises your troop cap and troop growth.' },
-  market: { name: 'Market', cost: 600, spacing: 4, desc: 'Earns gold every month.' },
-  post: { name: 'Post', cost: 300, spacing: 3, desc: 'Fortifies nearby ground against attack.' },
+/** Rules for each building. Display names and the weapon building's numbers come from the scenario. */
+export const BUILDINGS: Record<BuildingKind, { cost: number; spacing: number; desc: string }> = {
+  city: { cost: 900, spacing: 4, desc: 'More troops: raises your troop cap and growth, and fortifies the ground around it.' },
+  factory: { cost: 600, spacing: 4, desc: 'More gold every month.' },
+  port: { cost: 500, spacing: 4, desc: 'Your armies can cross the sea from this coast. Earns a little gold.' },
+  battery: { cost: 0, spacing: 4, desc: '' },
 };
-const POST_RADIUS = 5;
+/** Sea crossings must start within this many cells of one of your ports. */
+export const PORT_RANGE = 14;
+const PORT_GOLD = 1.5;
 export const SUPPLY_RANGE = 40;
 const SUPPLY_FALLOFF = 50;
 /** A house that has lost every castle town still fights, but badly supplied. */
 const NO_CITY_SUPPLY = 1.3;
-const CITY_RADIUS = 3;
+const CITY_RADIUS = 5;
 const CITY_CAP = 6000;
-const BOMB_COST = 400;
-const BOMB_RANGE = 15;
-const BOMB_RADIUS = 3;
-const BOMB_COOLDOWN = 300;
+const BREACH_MONTHS = 6;
 
 export interface Building {
   id: number;
@@ -136,6 +137,8 @@ export class Game {
   buildings: Building[] = [];
   private nextBuildingId = 1;
   battles: BattleRecord[] = [];
+  /** Ground whose defences a strike has wrecked, until it is rebuilt. */
+  breaches: { cell: number; radius: number; until: number }[] = [];
   events: GameEvent[] = [];
   commands: { tick: number; cmd: string; args: unknown[] }[] = [];
   over: { winner: number; reason: string } | null = null;
@@ -308,7 +311,17 @@ export class Game {
   }
 
   buildCost(owner: number, kind: BuildingKind): number {
-    return Math.round(BUILDINGS[kind].cost * (1 + 0.5 * this.count(owner, kind)));
+    const base = kind === 'battery' ? this.sc.core.strike.buildCost : BUILDINGS[kind].cost;
+    return Math.round(base * (1 + 0.5 * this.count(owner, kind)));
+  }
+
+  buildingName(kind: BuildingKind): string {
+    if (kind === 'battery') return this.sc.core.strike.building;
+    return this.sc.core.buildingNames?.[kind] ?? { city: 'City', factory: 'Factory', port: 'Port' }[kind];
+  }
+
+  buildingDesc(kind: BuildingKind): string {
+    return kind === 'battery' ? this.sc.core.strike.desc : BUILDINGS[kind].desc;
   }
 
   upgradeCost(f: FactionState, id: string): number | null {
@@ -318,7 +331,6 @@ export class Game {
     return level < u.costs.length ? u.costs[level] : null;
   }
 
-  /** Defence multiplier from posts and castle towns covering a cell. */
   /**
    * Armies were supplied from castle towns. Ground more than SUPPLY_RANGE cells
    * from the attacker's nearest city costs progressively more to take.
@@ -339,21 +351,25 @@ export class Game {
     return distance <= SUPPLY_RANGE ? 1 : 1 + (distance - SUPPLY_RANGE) / SUPPLY_FALLOFF;
   }
 
+  /** Defence multiplier from castle towns covering a cell, unless a strike has breached it. */
   fortificationAt(cell: number, owner: number): number {
     const x = cell % this.w;
     const y = (cell / this.w) | 0;
-    let best = 1;
+    for (const br of this.breaches) {
+      if (br.until <= this.tick) continue;
+      const dx = (br.cell % this.w) - x;
+      const dy = ((br.cell / this.w) | 0) - y;
+      if (dx * dx + dy * dy <= br.radius * br.radius) return 1;
+    }
     const f = this.faction(owner);
-    const postBonus = 1.6 + this.effect(f, 'postDefence');
+    const cityBonus = 1.4 + this.effect(f, 'fortDefence');
     for (const b of this.buildings) {
-      if (b.owner !== owner) continue;
+      if (b.owner !== owner || b.kind !== 'city') continue;
       const dx = (b.cell % this.w) - x;
       const dy = ((b.cell / this.w) | 0) - y;
-      const d2 = dx * dx + dy * dy;
-      if (b.kind === 'post' && d2 <= POST_RADIUS * POST_RADIUS) best = Math.max(best, postBonus);
-      else if (b.kind === 'city' && d2 <= CITY_RADIUS * CITY_RADIUS) best = Math.max(best, 1.35);
+      if (dx * dx + dy * dy <= CITY_RADIUS * CITY_RADIUS) return cityBonus;
     }
-    return best;
+    return 1;
   }
 
   isOwnCellNearBorder(cell: number, owner: number, radius: number): boolean {
@@ -468,7 +484,7 @@ export class Game {
   private captureBuilding(id: number, newOwner: number) {
     const b = this.buildings.find((x) => x.id === id);
     if (!b) return;
-    if (b.kind === 'post' || newOwner === NEUTRAL || newOwner === NONE) {
+    if (b.kind === 'battery' || newOwner === NEUTRAL || newOwner === NONE) {
       this.removeBuilding(b);
       this.emit({ type: 'buildingLost', kind: b.kind, cell: b.cell, owner: b.owner });
     } else {
@@ -510,6 +526,7 @@ export class Game {
   canBuild(owner: number, kind: BuildingKind, cell: number): string | null {
     if (cell < 0 || this.owner[cell] !== owner) return 'You can only build on your own land.';
     if (!isPassable(this.terrain[cell])) return 'Nothing can be built there.';
+    if (kind === 'port' && !this.isCoastal(cell)) return 'Ports must be built on the coast.';
     const spacing = BUILDINGS[kind].spacing;
     const x = cell % this.w;
     const y = (cell / this.w) | 0;
@@ -518,10 +535,17 @@ export class Game {
       const dy = ((b.cell / this.w) | 0) - y;
       if (dx * dx + dy * dy < spacing * spacing) return 'Too close to another building.';
     }
-    if (kind !== 'post' && this.terrain[cell] === Terrain.Mountain) return 'Towns cannot be built in the mountains.';
+    if ((kind === 'city' || kind === 'factory') && this.terrain[cell] === Terrain.Mountain) return 'Not in the mountains.';
     const f = this.faction(owner);
     if (f.gold < this.buildCost(owner, kind)) return 'Not enough gold.';
     return null;
+  }
+
+  isCoastal(cell: number): boolean {
+    const x = cell % this.w;
+    for (const nb of [x > 0 ? cell - 1 : -1, x < this.w - 1 ? cell + 1 : -1, cell - this.w, cell + this.w])
+      if (nb >= 0 && nb < this.n && this.terrain[nb] === Terrain.Sea) return true;
+    return false;
   }
 
   // --- commands (player or AI) ----------------------------------------------
@@ -570,68 +594,82 @@ export class Game {
     return withdrawFront(this, attackId);
   }
 
-  bombCooldownLeft(f: FactionState): number {
+  strikeCooldownLeft(f: FactionState): number {
     return Math.max(0, f.bombReady - this.tick);
   }
 
-  canBombard(owner: number, cell: number): string | null {
+  /** Distance in cells from a cell to the owner's nearest weapon building. */
+  batteryDistance(owner: number, cell: number): number {
+    return Math.hypot(...this.nearestBattery(owner, cell).delta);
+  }
+
+  private nearestBattery(owner: number, cell: number): { cell: number; delta: [number, number] } {
+    const x = cell % this.w;
+    const y = (cell / this.w) | 0;
+    let best = -1;
+    let delta: [number, number] = [Infinity, Infinity];
+    for (const b of this.buildings) {
+      if (b.owner !== owner || b.kind !== 'battery') continue;
+      const d: [number, number] = [(b.cell % this.w) - x, ((b.cell / this.w) | 0) - y];
+      if (Math.hypot(...d) < Math.hypot(...delta)) {
+        delta = d;
+        best = b.cell;
+      }
+    }
+    return { cell: best, delta };
+  }
+
+  canStrike(owner: number, cell: number): string | null {
+    const s = this.sc.core.strike;
     const f = this.faction(owner);
-    if (this.effect(f, 'bombs') <= 0) return 'Research fire bombs first (Technology).';
-    if (this.bombCooldownLeft(f) > 0) return 'Your bombers are still re-arming.';
-    if (f.gold < BOMB_COST) return `Bombs cost ${BOMB_COST} gold.`;
     const target = this.owner[cell];
-    if (target === owner || target === NONE || target === NEUTRAL) return 'Bomb enemy ground only.';
-    if (!this.hasOwnCellWithin(cell, owner, BOMB_RANGE)) return 'Too far from your lines.';
+    if (target === owner || target === NONE || target === NEUTRAL) return `${s.verb} enemy land only.`;
+    if (!this.buildings.some((b) => b.owner === owner && b.kind === 'battery')) return `Build a ${s.building.toLowerCase()} first.`;
+    if (this.batteryDistance(owner, cell) > s.range) return `Out of range. Build a ${s.building.toLowerCase()} closer.`;
+    if (this.strikeCooldownLeft(f) > 0) return `Your ${s.building.toLowerCase()} is reloading.`;
+    if (f.gold < s.cost) return `Needs ${s.cost} gold.`;
     return null;
   }
 
-  private hasOwnCellWithin(cell: number, owner: number, r: number): boolean {
-    const x0 = cell % this.w;
-    const y0 = (cell / this.w) | 0;
-    for (let dy = -r; dy <= r; dy++)
-      for (let dx = -r; dx <= r; dx++) {
-        const x = x0 + dx;
-        const y = y0 + dy;
-        if (x < 0 || y < 0 || x >= this.w || y >= this.h) continue;
-        if (this.owner[y * this.w + x] === owner) return true;
-      }
-    return false;
-  }
-
-  bombard(owner: number, cell: number): string | null {
-    const err = this.canBombard(owner, cell);
+  strike(owner: number, cell: number): string | null {
+    const err = this.canStrike(owner, cell);
     if (err) return err;
-    if (owner === this.player?.idx) this.log('bombard', [cell]);
+    if (owner === this.player?.idx) this.log('strike', [cell]);
+    const s = this.sc.core.strike;
     const f = this.faction(owner);
     const target = this.faction(this.owner[cell]);
-    f.gold -= BOMB_COST;
-    f.bombReady = this.tick + Math.round(BOMB_COOLDOWN * (1 - Math.min(0.6, this.effect(f, 'bombCooldown'))));
-    const damage = 1 + this.effect(f, 'bombDamage');
+    f.gold -= s.cost;
+    const month = this.sc.core.monthSeconds * TICK_RATE;
+    f.bombReady = this.tick + Math.round(s.cooldownMonths * month * (1 - Math.min(0.6, this.effect(f, 'bombCooldown'))));
+    const power = s.power * (1 + this.effect(f, 'bombDamage'));
     const density = target.troops / Math.max(1, target.cells);
     const x0 = cell % this.w;
     const y0 = (cell / this.w) | 0;
     let hit = 0;
-    for (let dy = -BOMB_RADIUS; dy <= BOMB_RADIUS; dy++)
-      for (let dx = -BOMB_RADIUS; dx <= BOMB_RADIUS; dx++) {
-        if (dx * dx + dy * dy > BOMB_RADIUS * BOMB_RADIUS) continue;
+    for (let dy = -s.radius; dy <= s.radius; dy++)
+      for (let dx = -s.radius; dx <= s.radius; dx++) {
+        if (dx * dx + dy * dy > s.radius * s.radius) continue;
         const x = x0 + dx;
         const y = y0 + dy;
         if (x < 0 || y < 0 || x >= this.w || y >= this.h) continue;
         if (this.owner[y * this.w + x] === target.idx) hit++;
       }
-    const killed = Math.min(target.troops, hit * density * 1.5 * damage);
+    const killed = Math.min(target.troops, hit * density * power);
     target.troops -= killed;
     let destroyed = 0;
     for (const b of [...this.buildings]) {
-      if (b.owner !== target.idx || b.kind !== 'post') continue;
+      if (b.owner !== target.idx || (b.kind !== 'battery' && b.kind !== 'port')) continue;
       const dx = (b.cell % this.w) - x0;
       const dy = ((b.cell / this.w) | 0) - y0;
-      if (dx * dx + dy * dy <= (BOMB_RADIUS + 1) ** 2) {
+      if (dx * dx + dy * dy <= (s.radius + 1) ** 2) {
         this.removeBuilding(b);
         destroyed++;
       }
     }
-    this.emit({ type: 'bombard', faction: owner, target: target.idx, cell, killed: Math.round(killed), destroyed });
+    this.breaches = this.breaches.filter((b) => b.until > this.tick);
+    this.breaches.push({ cell, radius: s.radius + 1, until: this.tick + BREACH_MONTHS * month });
+    const from = this.nearestBattery(owner, cell).cell;
+    this.emit({ type: 'strike', faction: owner, target: target.idx, cell, from, killed: Math.round(killed), destroyed });
     return null;
   }
 
@@ -660,7 +698,8 @@ export class Game {
     for (const f of this.factions) {
       if (!f.alive) continue;
       const cities = this.count(f.idx, 'city');
-      const markets = this.count(f.idx, 'market');
+      const markets = this.count(f.idx, 'factory');
+      const ports = this.count(f.idx, 'port');
       const trade = this.politics?.tradeIncome(f) ?? { gold: 0, salt: 0 };
 
       const saltIn = f.coastCells * good.production + trade.salt;
@@ -677,7 +716,7 @@ export class Game {
       growth = Math.max(0, growth);
       f.troops += growth * dt;
 
-      const gold = (1 + value * 0.012 + markets * 5) * (1 + this.bonus(f, 'gold') + this.modifier(f, 'gold')) + trade.gold;
+      const gold = (1 + value * 0.012 + markets * 5 + ports * PORT_GOLD) * (1 + this.bonus(f, 'gold') + this.modifier(f, 'gold')) + trade.gold;
       f.gold += gold * dt;
       f.income = { gold, growth, saltNet: saltIn - saltOut, trade: trade.gold };
     }

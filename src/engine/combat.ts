@@ -1,12 +1,12 @@
 import type { Game } from './game';
-import { NEUTRAL, NONE } from './game';
+import { NEUTRAL, NONE, PORT_RANGE } from './game';
 import { TERRAIN, Terrain, isPassable } from './terrain';
 
 // A front is one attack: a pool of committed troops pushing into one target.
 //
 // Rules the player can learn from the UI:
 //  * Each cell costs troops; the price rises with the defender's troop density,
-//    the terrain, and nearby posts and castle towns.
+//    the terrain, and nearby castle towns.
 //  * New ground is held by a garrison taken from the front until it settles.
 //    A front with most of its troops tied up holding ground is overextended,
 //    and its unsettled ground is cheap for the enemy to take back.
@@ -223,8 +223,11 @@ export function findLanding(game: Game, attacker: number, target: number, focus:
   const { w, h, n, owner, terrain } = game;
   const dist = new Int16Array(n).fill(-1);
   const queue: number[] = [];
+  const ports = game.buildings.filter((b) => b.owner === attacker && b.kind === 'port');
+  if (ports.length === 0) return null;
+  const nearPort = (c: number) => ports.some((p) => Math.hypot((p.cell % w) - (c % w), ((p.cell / w) | 0) - ((c / w) | 0)) <= PORT_RANGE);
   for (let i = 0; i < n; i++) {
-    if (terrain[i] !== Terrain.Sea || !hasNeighbourOwnedBy(game, i, attacker)) continue;
+    if (terrain[i] !== Terrain.Sea || !hasNeighbourOwnedBy(game, i, attacker) || !nearPort(i)) continue;
     dist[i] = 0;
     queue.push(i);
   }
@@ -313,7 +316,7 @@ export function launchAttack(game: Game, attacker: number, target: number, troop
   rescanFrontier(game, a);
   if (a.frontier.size === 0) {
     const landing = findLanding(game, attacker, target, focus);
-    if (!landing) return 'No shared border, and no coast within sailing range.';
+    if (!landing) return game.buildings.some((b) => b.owner === attacker && b.kind === 'port') ? 'Too far to sail from your ports.' : 'Build a port to cross the sea.';
     const naval = game.bonus(att, 'naval');
     const loss = Math.floor(troops * Math.max(0, 0.12 - naval));
     a.troops -= loss;

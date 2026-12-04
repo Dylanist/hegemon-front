@@ -61,7 +61,7 @@
       "weakness": "Vassals drift away; lost his capital Sunpu in 1568.",
       "story": "Yoshimoto's heir. His vassals deserted him after Okehazama, the Takeda took Sunpu in 1568, and after the siege of Kakegawa in 1569 he went over to Tokugawa Ieyasu.",
       "strategy": "cautious",
-      "strategyNote": "Defends, builds posts, and rarely risks an offensive.",
+      "strategyNote": "Defends, fortifies castle towns, and rarely risks an offensive.",
       "bonuses": { "growth": -0.15 },
       "sources": ["wp-ujizane"]
     },
@@ -311,10 +311,10 @@
       "id": "nagashino",
       "name": "Fences and firearms",
       "against": ["cavalry_charge"],
-      "trigger": "defendNearPostWithFirearms",
+      "trigger": "defendFortifiedWithFirearms",
       "bonus": 0.6,
       "requiresUpgrade": "teppo",
-      "explanation": "Charging fortified ground held by arquebusiers costs the attacker far more.",
+      "explanation": "Charging ground near a castle town held by arquebusiers costs the attacker far more.",
       "history": "At Nagashino in 1575 Takeda Katsuyori attacked head-on into horse fences and massed matchlock fire and lost much of his army.",
       "sources": ["wp-nagashino"]
     },
@@ -334,7 +334,7 @@
       "against": ["righteous_campaign"],
       "trigger": "outlastOffensive",
       "bonus": 0.35,
-      "explanation": "Defending behind posts and castle towns instead of meeting the offensive in the field makes every cell cost the attacker more.",
+      "explanation": "Defending behind castle towns instead of meeting the offensive in the field makes every cell cost the attacker more.",
       "history": "When Kenshin marched on Odawara in 1561 the Hōjō stayed behind their walls. After two months, short of supplies and with Takeda Shingen threatening his lands, Kenshin withdrew.",
       "sources": ["wp-odawara-1561"]
     },

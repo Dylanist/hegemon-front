@@ -45,13 +45,12 @@ const TONE: Record<string, string> = {
 
 export function CouncilPanel({ game }: { game: Game }) {
   useUi((s) => s.tick);
-  const close = () => useUi.getState().openPanel(null);
   const p = politicsOf(game);
   const me = game.player!;
   if (!p) return null;
   const rep = p.reputation[me.idx - 1];
   return (
-    <Sheet title="Council" onClose={close} testId="council">
+    <Sheet title="Council" testId="council">
       <p className="mb-3 text-[13px] leading-snug">
         Your word: <b>{reputationWord(rep)}</b> <span className="num text-lacquer-soft">({Math.round(rep)} of 100)</span>. Breaking agreements, raiding and being caught
         spying cost you trust; other houses accept less from a faithless lord.
@@ -84,7 +83,7 @@ export function CouncilPanel({ game }: { game: Game }) {
 }
 
 function Proposals({ p }: { p: Politics }) {
-  const toast = useUi((s) => s.toast);
+  const say = useUi((s) => s.say);
   if (p.proposals.length === 0) return null;
   return (
     <ul className="mb-3 flex flex-col gap-1.5">
@@ -97,7 +96,7 @@ function Proposals({ p }: { p: Politics }) {
               className="rounded-full bg-leaf-pale px-3 py-1 text-[13px] font-bold text-lacquer"
               onClick={() => {
                 const err = p.acceptProposal(o.id);
-                if (err) toast(err, 'bad');
+                if (err) say(err, 'bad');
                 else sfx.play('stamp');
               }}
             >
@@ -147,7 +146,7 @@ function Houses({ game, p }: { game: Game; p: Politics }) {
 
 function HouseActions({ game, p, other }: { game: Game; p: Politics; other: FactionState }) {
   const me = game.player!;
-  const toast = useUi((s) => s.toast);
+  const say = useUi((s) => s.say);
   const treaty: Treaty | undefined = p.treatyBetween(me.idx, other.idx);
   return (
     <div className="border-t border-lacquer/15 px-3 pb-3 pt-2">
@@ -159,7 +158,7 @@ function HouseActions({ game, p, other }: { game: Game; p: Politics; other: Fact
             onClick={() => {
               p.breakTreaty(me.idx, treaty);
               sfx.play('warn');
-              toast(`You broke your word to the ${other.def.name}.`, 'bad');
+              say(`You broke your word to the ${other.def.name}.`, 'bad');
             }}
           >
             Break it (costs {TERMS[treaty.kind === 'vassal' ? 'alliance' : treaty.kind].breakCost} trust)
@@ -180,7 +179,7 @@ function HouseActions({ game, p, other }: { game: Game; p: Politics; other: Fact
                   className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-bold ${likely ? 'bg-lacquer text-gofun' : 'ring-1 ring-lacquer/30 text-lacquer-soft'}`}
                   onClick={() => {
                     const r = p.propose(me.idx, other.idx, kind);
-                    toast(r.text, r.accepted ? 'good' : 'bad');
+                    say(r.text, r.accepted ? 'good' : 'bad');
                     if (r.accepted) sfx.play('stamp');
                   }}
                   title={likely ? 'They are likely to agree' : 'They are unlikely to agree'}
@@ -205,7 +204,7 @@ function routeStatus(game: Game, p: Politics, r: TradeRoute): { text: string; ba
 
 function Trade({ game, p }: { game: Game; p: Politics }) {
   const me = game.player!;
-  const toast = useUi((s) => s.toast);
+  const say = useUi((s) => s.say);
   const month = game.sc.core.monthSeconds;
   const mine = p.routes.filter((r) => r.seller === me.idx || r.buyer === me.idx);
   const others = p.routes.filter((r) => r.seller !== me.idx && r.buyer !== me.idx && !p.canRaid(me.idx, r));
@@ -258,7 +257,7 @@ function Trade({ game, p }: { game: Game; p: Politics }) {
                     className="rounded-full px-3 py-1 text-[12px] font-bold ring-1 ring-lacquer/30 disabled:opacity-40"
                     onClick={() => {
                       const err = p.requestTrade(me.idx, f.idx, dir);
-                      toast(err ?? `Trade with the ${f.def.name} is open.`, err ? 'bad' : 'good');
+                      say(err ?? `Trade with the ${f.def.name} is open.`, err ? 'bad' : 'good');
                     }}
                   >
                     {dir === 'buy' ? 'Buy' : 'Sell'}
@@ -282,7 +281,7 @@ function Trade({ game, p }: { game: Game; p: Politics }) {
                   className="rounded-full bg-cinnabar px-3 py-1 text-[12px] font-bold text-gofun"
                   onClick={() => {
                     const err = p.raid(me.idx, r.id);
-                    if (err) toast(err, 'bad');
+                    if (err) say(err, 'bad');
                   }}
                 >
                   Raid ({RAID_TROOPS} troops)
